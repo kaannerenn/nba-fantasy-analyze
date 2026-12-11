@@ -1,0 +1,251 @@
+"""Komut satırı: `uv run nbafa <komut>`.
+
+Günlük zamanlanmış görev yalnızca `nbafa daily` çalıştırır.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date
+from pathlib import Path
+
+from . import db, health, snapshots, zscores
+from .config import load_settings
+from .matching import add_override, normalize_name, rematch_rosters
+from .pipeline import DailyResult, format_diff, import_rosters, run_daily
+from .sources import ManualImportSource, NbaStatsSource
+
+
+def _utf8_console() -> None:
+    # Windows konsolu (cp857/cp1254) Türkçe karakter/oklarla patlamasın.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
+def _nba_source(settings) -> NbaStatsSource:
+    return NbaStatsSource(delay=settings.nba_request_delay, timeout=settings.nba_timeout,
+                          retries=settings.nba_retries)
+
+
+def cmd_init(settings, conn, args) -> int:
+    db.sync_leagues(conn, settings.leagues)
+    settings.imports_dir.mkdir(parents=True, exist_ok=True)
+    for lg in settings.leagues:
+        (settings.imports_dir / lg.slug).mkdir(exist_ok=True)
+    print(f"Veritabanı: {settings.db_path}")
+    print(f"İçe aktarma klasörleri: {settings.imports_dir}")
+    for lg in settings.leagues:
+        print(f"  - {lg.name}: {settings.imports_dir / lg.slug}")
+    return 0
+
+
+def cmd_daily(settings, conn, args) -> int:
+    today = date.fromisoformat(args.date) if args.date else settings.today()
+    result = run_daily(
+        conn, settings,
+        nba_source=None if args.skip_nba else _nba_source(settings),
+        roster_sources=[ManualImportSource(settings.imports_dir, today=lambda: today)],
+        today=today,
+    )
+    text = result.text()
+    print(text)
+    if not args.no_report:
+        settings.reports_dir.mkdir(parents=True, exist_ok=True)
+        path = settings.reports_dir / f"daily-{today.isoformat()}.txt"
+        path.write_text(text + "\n", encoding="utf-8")
+    return 0 if result.ok else 1
+
+
+def cmd_import(settings, conn, args) -> int:
+    db.sync_leagues(conn, settings.leagues)
+    result = DailyResult()
+    today = settings.today()
+    import_rosters(conn, settings, ManualImportSource(settings.imports_dir, today=lambda: today),
+                   result, force=args.force)
+    print("\n".join(result.lines))
+    return 0 if result.ok else 1
+
+
+def cmd_nba(settings, conn, args) -> int:
+    from .pipeline import update_nba
+
+    result = DailyResult()
+    today = settings.today()
+    update_nba(conn, settings, _nba_source(settings), today, result)
+    rematch_rosters(conn, only_unmatched=True)
+    stats_date = snapshots.latest_stats_date(conn)
+    if stats_date:
+        zscores.compute_and_store(conn, stats_date, settings.min_games)
+    print("\n".join(result.lines))
+    return 0 if result.ok else 1
+
+
+def cmd_health(settings, conn, args) -> int:
+    db.sync_leagues(conn, settings.leagues)
+    rep = health.check(conn, settings)
+    print(health.format_report(rep))
+    return 0 if rep.ok or not args.strict else 2
+
+
+def cmd_diff(settings, conn, args) -> int:
+    lg = _league(settings, args.league)
+    dates = snapshots.snapshot_dates(conn, lg.slug)
+    if args.to_date and args.from_date:
+        d_from, d_to = args.from_date, args.to_date
+    elif len(dates) >= 2:
+        d_to = args.to_date or dates[-1]
+        earlier = [d for d in dates if d < d_to]
+        if not earlier:
+            print(f"{d_to} öncesinde anlık görüntü yok.")
+            return 1
+        d_from = args.from_date or earlier[-1]
+    else:
+        print(f"{lg.name}: karşılaştırmak için en az iki günlük kadro gerekli (mevcut: {dates}).")
+        return 1
+    print(format_diff(conn, snapshots.diff_rosters(conn, lg.slug, d_from, d_to), lg.name))
+    return 0
+
+
+def cmd_zscores(settings, conn, args) -> int:
+    d = args.date or snapshots.latest_stats_date(conn)
+    if not d:
+        print("İstatistik yok; önce `nbafa daily` ya da `nbafa nba`.")
+        return 1
+    if args.recompute or not conn.execute(
+        "SELECT 1 FROM player_zscores WHERE snapshot_date = ? LIMIT 1", (d,)
+    ).fetchone():
+        zscores.compute_and_store(conn, d, settings.min_games)
+    rows = zscores.top_players(conn, d, args.top)
+    labels = [zscores.CATEGORY_LABELS[c] for c in zscores.Z_COLUMNS]
+    print(f"9-Cat z-score — {d} (havuz: en az {settings.min_games} maç)")
+    print(f"{'#':>3} {'Oyuncu':<26}{'Tak':<5}{'GP':>3} " + " ".join(f"{l:>5}" for l in labels) + f" {'TOP':>6}")
+    for i, r in enumerate(rows, 1):
+        zs = " ".join(f"{r[c]:>5.2f}" for c in zscores.Z_COLUMNS)
+        print(f"{i:>3} {r['full_name'][:25]:<26}{(r['team_abbr'] or '-'):<5}{r['gp']:>3} {zs} {r['z_total']:>6.2f}")
+    return 0
+
+
+def cmd_unmatched(settings, conn, args) -> int:
+    rep = health.check(conn, settings)
+    found = False
+    for h in rep.leagues:
+        if args.league and h.slug != args.league:
+            continue
+        for name in h.unmatched_names:
+            found = True
+            team = conn.execute(
+                """SELECT nba_team FROM roster_snapshots WHERE league_slug=? AND snapshot_date=?
+                   AND player_name=?""", (h.slug, h.last_snapshot, name)).fetchone()[0]
+            print(f"{h.name}\t{name}\t{team or '-'}")
+    if not found:
+        print("Eşleşmeyen oyuncu yok.")
+    return 0
+
+
+def cmd_search(settings, conn, args) -> int:
+    norm = normalize_name(args.name)
+    rows = conn.execute(
+        """SELECT nba_id, full_name, team_abbr FROM nba_players
+           WHERE norm_name LIKE ? ORDER BY full_name LIMIT 20""",
+        (f"%{norm}%",),
+    ).fetchall()
+    if not rows:
+        import difflib
+        names = {r["norm_name"]: r for r in conn.execute("SELECT * FROM nba_players")}
+        rows = [names[n] for n in difflib.get_close_matches(norm, names, n=10, cutoff=0.6)]
+    for r in rows:
+        print(f"{r['nba_id']}\t{r['full_name']}\t{r['team_abbr'] or '-'}")
+    if not rows:
+        print("Bulunamadı.")
+    return 0
+
+
+def cmd_map(settings, conn, args) -> int:
+    row = conn.execute("SELECT full_name FROM nba_players WHERE nba_id = ?", (args.nba_id,)).fetchone()
+    if row is None and not args.allow_unknown:
+        print(f"{args.nba_id} havuzda yok (önce `nbafa nba`; yine de eklemek için --allow-unknown).")
+        return 1
+    add_override(conn, args.yahoo_name, args.nba_id, team=args.team, note=args.note,
+                 created_at=settings.now_iso())
+    changed = rematch_rosters(conn)
+    target = row["full_name"] if row else args.nba_id
+    print(f"Eşleme eklendi: {args.yahoo_name!r} → {target}. {changed} kadro kaydı güncellendi.")
+    return 0
+
+
+def _league(settings, slug: str):
+    for lg in settings.leagues:
+        if lg.slug == slug or lg.name.lower() == slug.lower():
+            return lg
+    raise SystemExit(f"Bilinmeyen lig: {slug}. Seçenekler: {', '.join(l.slug for l in settings.leagues)}")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="nbafa", description="NBA Yahoo fantasy asistanı — veri temeli")
+    p.add_argument("--root", type=Path, help="proje kökü (varsayılan: depo klasörü)")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("init", help="veritabanını ve imports/ klasörlerini oluştur")
+
+    d = sub.add_parser("daily", help="günlük çalıştırma (zamanlanmış görev bunu çağırır)")
+    d.add_argument("--skip-nba", action="store_true", help="stats.nba.com çağrısı yapma")
+    d.add_argument("--date", help="çalıştırma günü (YYYY-MM-DD), varsayılan bugün")
+    d.add_argument("--no-report", action="store_true", help="reports/ altına dosya yazma")
+
+    i = sub.add_parser("import", help="yalnızca imports/ klasörünü içe aktar")
+    i.add_argument("--force", action="store_true", help="daha önce işlenmiş dosyaları da yeniden işle")
+
+    sub.add_parser("nba", help="yalnızca NBA oyuncu havuzu + istatistikleri güncelle")
+
+    h = sub.add_parser("health", help="sağlık kontrolü")
+    h.add_argument("--strict", action="store_true", help="uyarı varsa çıkış kodu 2")
+
+    df = sub.add_parser("diff", help="iki günün kadrosunu karşılaştır")
+    df.add_argument("league")
+    df.add_argument("--from", dest="from_date")
+    df.add_argument("--to", dest="to_date")
+
+    z = sub.add_parser("zscores", help="9-Cat z-score listesi")
+    z.add_argument("--top", type=int, default=30)
+    z.add_argument("--date")
+    z.add_argument("--recompute", action="store_true")
+
+    u = sub.add_parser("unmatched", help="eşleşmeyen oyuncuları listele")
+    u.add_argument("--league")
+
+    s = sub.add_parser("search", help="NBA oyuncu kimliği ara")
+    s.add_argument("name")
+
+    m = sub.add_parser("map", help="elle eşleme ekle: Yahoo adı → NBA kimliği")
+    m.add_argument("yahoo_name")
+    m.add_argument("nba_id", type=int)
+    m.add_argument("--team", help="yalnızca bu NBA takımındayken geçerli")
+    m.add_argument("--note")
+    m.add_argument("--allow-unknown", action="store_true")
+    return p
+
+
+COMMANDS = {
+    "init": cmd_init, "daily": cmd_daily, "import": cmd_import, "nba": cmd_nba,
+    "health": cmd_health, "diff": cmd_diff, "zscores": cmd_zscores,
+    "unmatched": cmd_unmatched, "search": cmd_search, "map": cmd_map,
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    _utf8_console()
+    args = build_parser().parse_args(argv)
+    settings = load_settings(args.root)
+    conn = db.connect(settings.db_path)
+    try:
+        return COMMANDS[args.command](settings, conn, args)
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

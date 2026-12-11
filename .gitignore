@@ -1,0 +1,34 @@
+# --- Kişisel veri: ASLA commit edilmez ---
+data/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-journal
+imports/
+!/examples/imports/
+reports/
+logs/
+config.toml
+
+# --- Anahtarlar / gizli bilgiler ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+secrets*
+*secret*.json
+oauth*.json
+*token*.json
+credentials*.json
+
+# --- Python / araçlar ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/

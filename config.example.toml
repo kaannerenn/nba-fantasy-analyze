@@ -1,0 +1,35 @@
+# config.toml olarak kopyalayın (config.toml commit edilmez).
+# `slug` imports/ altındaki klasör adıdır: imports/<slug>/...
+
+timezone = "Europe/Istanbul"
+
+[nba]
+request_delay_seconds = 1.0   # stats.nba.com isteklerinin arasındaki bekleme
+timeout_seconds = 30
+retries = 3
+
+[zscore]
+min_games = 5                 # z havuzuna girmek için en az maç sayısı
+
+[health]
+stale_after_days = 2          # bu kadar gün güncellenmeyen kaynak uyarı verir
+
+[[leagues]]
+slug = "sertfantazi"
+name = "sertfantazi"
+
+[[leagues]]
+slug = "not-chaos"
+name = "Not Chaos"
+
+[[leagues]]
+slug = "itu-basket"
+name = "ITU Basket"
+
+[[leagues]]
+slug = "bum"
+name = "BUM"
+
+[[leagues]]
+slug = "alelacele"
+name = "Alelacele"

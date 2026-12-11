@@ -1,0 +1,16 @@
+## Örnek Takım A
+Pos	Players	Opp	Status
+PG Stephen Curry GS - PG,SG
+SG Luka Dončić Dal - PG,SG
+G Jalen Brunson NY - PG
+SF Anthony Edwards Min - SG,SF
+PF Jaren Jackson Jr. Mem - PF,C  INJ
+C Nikola Jokić Den - C
+Util Devin Booker Pho - PG,SG
+BN Fred VanVleet Hou - PG
+IL Paolo Banchero Orl - PF  O
+
+## Örnek Takım B
+PG Tyrese Haliburton Ind - PG
+C Victor Wembanyama SA - PF,C
+BN Jarrett Allen Cle - C

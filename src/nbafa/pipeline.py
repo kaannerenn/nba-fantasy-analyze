@@ -1,0 +1,156 @@
+"""Günlük çalıştırma akışı (`nbafa daily`).
+
+Adımlar birbirinden bağımsızdır: biri hata verirse kaydedilir ve diğerleri
+çalışmaya devam eder (ör. stats.nba.com yanıt vermese de kadrolar içe aktarılır).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import traceback
+from dataclasses import dataclass, field
+from datetime import date
+
+from . import db, health, snapshots, zscores
+from .config import Settings, season_for
+from .matching import PlayerMatcher, rematch_rosters
+from .sources.base import PLAYERS, ROSTERS, STATS, DataSource
+
+
+@dataclass
+class DailyResult:
+    lines: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    health: health.HealthReport | None = None
+
+    def log(self, msg: str) -> None:
+        self.lines.append(msg)
+
+    def fail(self, msg: str) -> None:
+        self.errors.append(msg)
+        self.lines.append(f"HATA: {msg}")
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def text(self) -> str:
+        parts = list(self.lines)
+        if self.health:
+            parts += ["", health.format_report(self.health)]
+        return "\n".join(parts)
+
+
+def update_nba(conn: sqlite3.Connection, settings: Settings, source: DataSource, today: date,
+               result: DailyResult) -> None:
+    now = settings.now_iso()
+    season = season_for(today)
+    n = 0
+    try:
+        if source.supports(PLAYERS):
+            n = snapshots.store_players(conn, source.fetch_players(), now)
+            result.log(f"NBA oyuncu havuzu: {n} oyuncu")
+        if source.supports(STATS):
+            n = snapshots.store_stats(conn, source.fetch_season_stats(season), today, season, now)
+            result.log(f"NBA {season} sezon istatistikleri: {n} oyuncu ({today.isoformat()} anlık görüntüsü)")
+        db.record_update(conn, "nba", source.name, now, data_date=today.isoformat(), rows=n)
+    except Exception as exc:
+        db.record_update(conn, "nba", source.name, now, ok=False, message=str(exc)[:500])
+        result.fail(f"NBA verisi alınamadı ({source.name}): {exc}")
+
+
+def import_rosters(conn: sqlite3.Connection, settings: Settings, source: DataSource,
+                   result: DailyResult, *, force: bool = False) -> int:
+    now = settings.now_iso()
+    try:
+        batches = source.fetch_rosters(settings.leagues)
+    except Exception as exc:
+        result.fail(f"kadrolar okunamadı ({source.name}): {exc}")
+        return 0
+    for err in getattr(source, "errors", []):
+        result.fail(f"içe aktarma: {err}")
+    matcher = PlayerMatcher(conn)
+    imported = 0
+    for batch in batches:
+        try:
+            res = snapshots.store_roster_batch(conn, batch, source=source.name, imported_at=now,
+                                               matcher=matcher, force=force)
+        except Exception as exc:
+            result.fail(f"{batch.origin}: {exc}")
+            continue
+        if res.skipped:
+            continue
+        imported += 1
+        db.record_update(conn, batch.league_slug, source.name, now, data_date=res.snapshot_date,
+                         rows=res.rows, message=batch.origin)
+        msg = f"Kadro içe aktarıldı: {batch.league_slug} {res.snapshot_date} — {res.rows} oyuncu"
+        if res.unmatched:
+            msg += f", {len(res.unmatched)} eşleşmedi"
+        result.log(msg)
+    if not imported:
+        result.log("Yeni kadro dosyası yok.")
+    return imported
+
+
+def run_daily(
+    conn: sqlite3.Connection,
+    settings: Settings,
+    *,
+    nba_source: DataSource | None,
+    roster_sources: list[DataSource],
+    today: date | None = None,
+) -> DailyResult:
+    today = today or settings.today()
+    result = DailyResult()
+    result.log(f"nbafa günlük çalıştırma — {settings.now_iso()}")
+    db.sync_leagues(conn, settings.leagues)
+
+    if nba_source is not None:
+        update_nba(conn, settings, nba_source, today, result)
+        changed = rematch_rosters(conn, only_unmatched=True)
+        if changed:
+            result.log(f"Yeni havuzla {changed} oyuncu daha eşleşti")
+
+    for src in roster_sources:
+        if src.supports(ROSTERS):
+            import_rosters(conn, settings, src, result)
+
+    try:
+        stats_date = snapshots.latest_stats_date(conn)
+        if stats_date:
+            n = zscores.compute_and_store(conn, stats_date, settings.min_games)
+            result.log(f"z-score: {n} oyuncu (havuz: en az {settings.min_games} maç, {stats_date})")
+    except Exception as exc:
+        result.fail(f"z-score hesaplanamadı: {exc}\n{traceback.format_exc(limit=3)}")
+
+    for lg in settings.leagues:
+        try:
+            diff = snapshots.latest_diff(conn, lg.slug)
+        except Exception as exc:
+            result.fail(f"{lg.slug} kadro farkı: {exc}")
+            continue
+        if diff is None:
+            continue
+        snapshots.store_diff(conn, diff)
+        result.log(format_diff(conn, diff, lg.name))
+
+    result.health = health.check(conn, settings, today)
+    return result
+
+
+def format_diff(conn: sqlite3.Connection, diff: snapshots.RosterDiff, league_name: str) -> str:
+    names = {r["team_key"]: r["team_name"] for r in conn.execute(
+        "SELECT team_key, team_name FROM teams WHERE league_slug = ?", (diff.league_slug,))}
+    head = f"{league_name}: {diff.from_date} → {diff.to_date}"
+    if not diff.moves:
+        return f"{head}: kadro hareketi yok"
+    out = [head]
+    for tk, mv in diff.by_team().items():
+        out.append(f"  {names.get(tk, tk)}")
+        for m in mv["add"]:
+            src = f" (← {names.get(m.other_team, m.other_team)})" if m.other_team else ""
+            out.append(f"    + {m.player_name}{src}")
+        for m in mv["drop"]:
+            dst = f" (→ {names.get(m.other_team, m.other_team)})" if m.other_team else ""
+            out.append(f"    - {m.player_name}{dst}")
+    return "\n".join(out)

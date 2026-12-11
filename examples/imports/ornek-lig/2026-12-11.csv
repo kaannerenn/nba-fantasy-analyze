@@ -1,0 +1,13 @@
+team,player,nba_team,positions,slot,status
+Örnek Takım A,Stephen Curry,GS,"PG,SG",PG,
+Örnek Takım A,Luka Doncic,Dal,"PG,SG",SG,
+Örnek Takım A,Jalen Brunson,NY,PG,G,
+Örnek Takım A,Anthony Edwards,Min,"SG,SF",SF,
+Örnek Takım A,Jaren Jackson Jr.,Mem,"PF,C",PF,INJ
+Örnek Takım A,Nikola Jokic,Den,C,C,
+Örnek Takım A,Devin Booker,Pho,"PG,SG",Util,
+Örnek Takım A,Jarrett Allen,Cle,C,BN,
+Örnek Takım A,Paolo Banchero,Orl,PF,IL,O
+Örnek Takım B,Tyrese Haliburton,Ind,PG,PG,
+Örnek Takım B,Victor Wembanyama,SA,"PF,C",C,
+Örnek Takım B,Fred VanVleet,Hou,PG,BN,
