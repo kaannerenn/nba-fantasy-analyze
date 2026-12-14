@@ -26,6 +26,7 @@ import csv
 import hashlib
 import io
 import re
+from dataclasses import dataclass
 from collections.abc import Callable, Iterable
 from datetime import date
 from pathlib import Path
@@ -158,6 +159,18 @@ def parse_file(path: Path) -> list[RosterEntry]:
     return parse_text(text)
 
 
+SEASON_DIR = "sezon"   # imports/<lig>/sezon/: Yahoo sezon kategori toplamları
+
+
+@dataclass(frozen=True)
+class SeasonTotalsBatch:
+    league_slug: str
+    snapshot_date: date
+    rows: tuple
+    origin: str
+    fingerprint: str
+
+
 class ManualImportSource(DataSource):
     name = "manual_import"
     capabilities = frozenset({ROSTERS})
@@ -202,3 +215,25 @@ class ManualImportSource(DataSource):
                     )
                 )
         return batches
+
+    def fetch_season_totals(self, leagues: Iterable[League]) -> list[SeasonTotalsBatch]:
+        """imports/<lig>/sezon/*.csv -> Yahoo sezon kategori toplamları."""
+        from ..season_totals import SeasonTotalsError, parse_csv as parse_totals
+
+        out = []
+        for league in leagues:
+            folder = self.imports_dir / league.slug / SEASON_DIR
+            if not folder.is_dir():
+                continue
+            for path in sorted(folder.glob("*.csv"), key=lambda p: (self._date_of(p) or date.max, p.name)):
+                try:
+                    rows = parse_totals(read_text(path))
+                except (SeasonTotalsError, SourceError) as exc:
+                    self.errors.append(f"{path}: {exc}")
+                    continue
+                if not rows:
+                    self.errors.append(f"{path}: takım satırı bulunamadı")
+                    continue
+                out.append(SeasonTotalsBatch(league.slug, self._date_of(path) or self.today(), tuple(rows),
+                                             str(path), hashlib.sha256(path.read_bytes()).hexdigest()))
+        return out

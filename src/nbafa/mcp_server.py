@@ -46,6 +46,11 @@ Yorumlama ilkeleri:
   `long_term_injury_scenarios` döndüğünde takımın ne kazanacağını gösterir.
 * Kaan bir sakatlık hakkında bilgi verirse (ör. "X 3 hafta yok") `set_injury_note` ile kaydet.
   Bu haftanın rakibini söylerse `set_opponent` ile kaydet.
+* İki tür sıralama var, karıştırma: `team_analysis.categories` PROJEKSİYONDUR (bugünkü kadronun
+  bundan sonrası); `yahoo_season_to_date` ve `standings` Yahoo'daki GERÇEKLEŞEN sezon
+  toplamlarıdır (geçmiş, o tarihlerdeki kadrolarla). İkisi arasındaki fark anlamlı bir bilgidir:
+  ör. "PTS'de sezon boyunca 3.'sün ama bugünkü kadronla 7. seviyesindesin, çünkü X sakat / Y'yi
+  bıraktın". Projeksiyon kötüleşiyorsa nedenini oyuncu kartlarından bul.
 * Serbest oyuncu = o ligde hiçbir kadroda olmayan; waiver durumu bilinmiyor.
 * Öneri verirken gerekçeyi kategori etkisi, maç sayısı, form ve risk üzerinden kısaca açıkla;
   belirsizlik varsa (az veri, sakatlık tahmini, takvim yok) bunu belirt.
@@ -119,6 +124,13 @@ def create_server(settings: Settings | None = None) -> MCPServer:
     @server.tool(description="İki ya da daha fazla oyuncuyu yan yana karşılaştırır (oyuncu raporları).")
     def compare_players(names: list[str]) -> dict[str, Any]:
         return _call(analysis.compare_players, names)
+
+    @server.tool(description="Lig puan durumu ve Yahoo'daki gerçekleşen sezon kategori toplamları "
+                             "(GEÇMİŞ): her takımın galibiyet-mağlubiyet kaydı, 9 kategorideki toplamı "
+                             "ve sırası. Projeksiyonla (gelecek) karşılaştırmak için team_analysis'teki "
+                             "yahoo_season_to_date bloğuna bak.")
+    def standings(league: str) -> dict[str, Any]:
+        return _call(analysis.standings, league)
 
     @server.tool(description="Bir ligde son günlerdeki kadro hareketleri (kim kimi aldı/bıraktı, takaslar).")
     def roster_moves(league: str, days: int = 7) -> dict[str, Any]:

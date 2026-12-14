@@ -118,6 +118,7 @@ uv run nbafa map "Yahoo'daki Ad" <NBA_ID> --team PHI   # yalnızca o takımdayke
 | `nbafa teams <lig>` | Ligdeki takım adları. |
 | `nbafa add-drop <lig> [--horizon ros\|week_rem\|next_week] [--top N] [--punt ...]` | Add-drop önerileri. |
 | `nbafa matchup <lig>` / `nbafa opponent <lig> "Rakip"` | Haftalık eşleşme. |
+| `nbafa standings <lig>` | Yahoo sezon toplamları, sıralar, W-L-T. |
 | `nbafa injury "Ad" out\|season\|available\|clear [--until D]` | Elle sakatlık notu. |
 | `nbafa mcp-config` / `nbafa tool <araç> [ad=değer ...]` | Claude (MCP) kurulumu / paketleri terminalde görme. |
 
@@ -246,6 +247,30 @@ Kalan maçlar için her kategoride beklenen değerler, kazanma olasılığı
 eşleşmeyi kazanma olasılığı. Rakibi kayıtlı ligler günlük rapora da eklenir.
 Haftanın oynanmış kısmının skoru henüz bilinmiyor; projeksiyon kalan maçları kapsar.
 
+## Yahoo sezon toplamları (karşılaştırma için)
+
+Projeksiyon **bugünkü kadronun bundan sonrasını** gösterir; Yahoo'daki sezon
+toplamları ise **sezon başından bugüne gerçekleşeni** (o tarihlerdeki kadrolarla,
+yalnızca oynatılan oyuncular). İkisi farklı sorulara yanıt verir; aradaki fark
+(ör. "PTS'de sezonda 3.'sün ama bugünkü kadronla 7. seviyesindesin") kadro
+değişikliği, sakatlık ya da form değişiminden gelir ve Claude bunu yorumlar.
+
+Dosya: `imports/<lig>/sezon/<tarih>.csv` (kadro dosyalarından ayrı alt klasör).
+Yahoo'nun lig "Stats"/puan durumu tablosundaki gibi:
+```
+team,W-L-T,FGM/FGA,FG%,FTM/FTA,FT%,3PTM,PTS,REB,AST,ST,BLK,TO
+Kaan'ın Takımı,7-2-0,"1,450/3,000",.483,600/780,.769,320,"3,900","1,700",900,260,170,480
+```
+Takım adları kadro dosyasındakiyle aynı olmalı. Tarayıcıdaki Claude'a: "Bu ligin
+puan durumu ve sezon kategori toplamlarını bu sütunlarla CSV olarak ver" demen yeterli.
+
+```powershell
+uv run nbafa import
+uv run nbafa standings alelacele
+```
+Claude'da: `standings` aracı ve `team_analysis` içindeki `yahoo_season_to_date`
+(her kategoride sezon sırası, projeksiyon sırası, eğilim).
+
 ## Claude ile kullanım (MCP)
 
 Claude masaüstü uygulaması veritabanına MCP sunucusu üzerinden erişir; ham
@@ -264,7 +289,7 @@ tablo yerine analiz paketleri alır ve yorumlar. Ek API ücreti yoktur.
    Yeni sohbette araçlar menüsünde **nbafa** görünmeli.
 
 **Araçlar:** `overview` (veri tazeliği, ligler), `team_analysis`, `matchup`,
-`add_drop`, `free_agents`, `player_report`, `compare_players`, `roster_moves`,
+`add_drop`, `free_agents`, `player_report`, `compare_players`, `roster_moves`, `standings`,
 `rankings`, ve yazan iki araç: `set_injury_note`, `set_opponent`. Ayrıca
 "gunluk_analiz" hazır istemi.
 
@@ -320,6 +345,7 @@ src/nbafa/
   schedule.py      fantasy haftası, takım maç günleri
   adddrop.py       add-drop önerileri (haftalık beklenen kategori galibiyeti)
   matchup.py       haftalık eşleşme projeksiyonu
+  season_totals.py Yahoo sezon toplamları + puan durumu
   analysis.py      Claude için analiz paketleri
   mcp_server.py    MCP sunucusu (Claude masaüstü)
   health.py        sağlık kontrolü

@@ -335,7 +335,7 @@ def format_recommendation(rec: Recommendation, league_name: str, *, show_profile
         n = rec.n_opponents + 1
         parts = [f"{p.cat} {_fmt_value(p.cat, p.value)} ({p.rank}/{n}, %{p.win_prob * 100:.0f}"
                  f"{' punt' if p.punted else ''})" for p in rec.profile]
-        out.append("  Profil (haftalık beklenen, lig sırası, kazanma olasılığı):")
+        out.append("  Profil — PROJEKSİYON, bugünkü kadro (Yahoo sezon toplamı değil): haftalık beklenen, lig sırası, kazanma olasılığı")
         for i in range(0, len(parts), 3):
             out.append("    " + " | ".join(parts[i:i + 3]))
     for note in rec.notes:

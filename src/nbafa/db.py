@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .config import League
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS leagues (
@@ -169,6 +169,21 @@ CREATE TABLE IF NOT EXISTS matchups (
     source        TEXT NOT NULL,
     updated_at    TEXT NOT NULL,
     PRIMARY KEY (league_slug, week_start, team_key)
+);
+
+-- Yahoo sezon kategori toplamları ve puan durumu (geçmiş; günlük, silinmez).
+CREATE TABLE IF NOT EXISTS season_category_totals (
+    snapshot_date  TEXT NOT NULL,
+    league_slug    TEXT NOT NULL,
+    team_key       TEXT NOT NULL,
+    team_name      TEXT NOT NULL,
+    pts REAL, reb REAL, ast REAL, stl REAL, blk REAL, fg3m REAL,
+    fg_pct REAL, ft_pct REAL, tov REAL,
+    fgm REAL, fga REAL, ftm REAL, fta REAL,
+    wins INTEGER, losses INTEGER, ties INTEGER,
+    source       TEXT NOT NULL,
+    imported_at  TEXT NOT NULL,
+    PRIMARY KEY (snapshot_date, league_slug, team_key)
 );
 
 -- Kaynak güncelleme kayıtları (sağlık kontrolü için).

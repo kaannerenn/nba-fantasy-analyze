@@ -128,6 +128,36 @@ def import_rosters(conn: sqlite3.Connection, settings: Settings, source: DataSou
     return imported
 
 
+def import_season_totals(conn: sqlite3.Connection, settings: Settings, source: DataSource,
+                         result: DailyResult, *, force: bool = False) -> int:
+    """imports/<lig>/sezon/ altındaki Yahoo sezon toplamlarını içe aktarır."""
+    from . import season_totals
+
+    if not hasattr(source, "fetch_season_totals"):
+        return 0
+    now = settings.now_iso()
+    before = len(getattr(source, "errors", []))
+    batches = source.fetch_season_totals(settings.leagues)
+    for err in getattr(source, "errors", [])[before:]:
+        result.fail(f"sezon toplamları: {err}")
+    n = 0
+    for b in batches:
+        if not force and snapshots.already_imported(conn, b.fingerprint):
+            continue
+        d = b.snapshot_date.isoformat()
+        unknown = season_totals.store(conn, b.league_slug, d, list(b.rows), source=source.name, imported_at=now)
+        conn.execute(
+            """INSERT OR REPLACE INTO import_files(sha256, path, league_slug, snapshot_date, imported_at)
+               VALUES (?, ?, ?, ?, ?)""", (b.fingerprint, b.origin, b.league_slug, d, now))
+        conn.commit()
+        n += 1
+        msg = f"Sezon toplamları içe aktarıldı: {b.league_slug} {d} — {len(b.rows)} takım"
+        if unknown:
+            msg += f" (kadrolarda bulunmayan takım adı: {', '.join(unknown)})"
+        result.log(msg)
+    return n
+
+
 def run_daily(
     conn: sqlite3.Connection,
     settings: Settings,
@@ -151,6 +181,7 @@ def run_daily(
     for src in roster_sources:
         if src.supports(ROSTERS):
             import_rosters(conn, settings, src, result)
+            import_season_totals(conn, settings, src, result)
 
     if injury_source is not None and injury_source.supports(INJURIES):
         update_injuries(conn, settings, injury_source, today, result)

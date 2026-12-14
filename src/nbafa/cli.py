@@ -13,7 +13,7 @@ from pathlib import Path
 from . import adddrop, db, health, snapshots, zscores
 from .config import load_settings, normalize_categories
 from .matching import add_override, normalize_name, rematch_rosters
-from .pipeline import DailyResult, format_diff, import_rosters, run_daily
+from .pipeline import DailyResult, format_diff, import_rosters, import_season_totals, run_daily
 from .sources import EspnInjurySource, ManualImportSource, NbaStatsSource
 
 
@@ -65,8 +65,9 @@ def cmd_import(settings, conn, args) -> int:
     db.sync_leagues(conn, settings.leagues)
     result = DailyResult()
     today = settings.today()
-    import_rosters(conn, settings, ManualImportSource(settings.imports_dir, today=lambda: today),
-                   result, force=args.force)
+    src = ManualImportSource(settings.imports_dir, today=lambda: today)
+    import_rosters(conn, settings, src, result, force=args.force)
+    import_season_totals(conn, settings, src, result, force=args.force)
     print("\n".join(result.lines))
     return 0 if result.ok else 1
 
@@ -222,6 +223,27 @@ def cmd_adddrop(settings, conn, args) -> int:
     return 0
 
 
+def cmd_standings(settings, conn, args) -> int:
+    from . import season_totals
+
+    lg = _league(settings, args.league)
+    st = season_totals.standings(conn, lg.slug)
+    if not st["available"]:
+        print(f"{lg.name}: sezon toplamı yok. imports/{lg.slug}/sezon/<tarih>.csv dosyası ekle.")
+        return 1
+    print(f"{lg.name} — Yahoo sezon toplamları ({st['as_of']}), sıralar parantez içinde")
+    cats = list(season_totals.COLS)
+    print(f"  {'Takım':<22}{'W-L-T':<9}" + "".join(f"{c:>12}" for c in cats) + f"{'ort.sıra':>9}")
+    for t in st["teams"]:
+        cells = []
+        for c in cats:
+            v = t["totals"].get(c)
+            txt = "-" if v is None else (f"{v:.3f}" if c in ("FG%", "FT%") else f"{v:.0f}")
+            cells.append(f"{txt}({t['ranks'].get(c, '-')})".rjust(12))
+        print(f"  {t['team'][:21]:<22}{(t['record'] or '-'):<9}" + "".join(cells) + f"{t['avg_rank'] or '-':>9}")
+    return 0
+
+
 def cmd_injury(settings, conn, args) -> int:
     from . import analysis
 
@@ -276,7 +298,8 @@ def cmd_tool(settings, conn, args) -> int:
     fns = {"overview": analysis.overview, "team_analysis": analysis.team_analysis,
            "matchup": analysis.matchup_analysis, "add_drop": analysis.add_drop,
            "free_agents": analysis.free_agents, "player_report": analysis.player_report,
-           "compare_players": analysis.compare_players, "roster_moves": analysis.roster_moves}
+           "compare_players": analysis.compare_players, "roster_moves": analysis.roster_moves,
+           "standings": analysis.standings}
     if args.name not in fns:
         print(f"Araçlar: {', '.join(fns)}")
         return 1
@@ -379,6 +402,9 @@ def build_parser() -> argparse.ArgumentParser:
     j.add_argument("--until", help="bu tarihte döner (YYYY-MM-DD), status=out ile")
     j.add_argument("--note")
 
+    sd = sub.add_parser("standings", help="Yahoo sezon kategori toplamları ve sıralar")
+    sd.add_argument("league")
+
     o = sub.add_parser("opponent", help="bu haftanın rakibini kaydet")
     o.add_argument("league")
     o.add_argument("opponent")
@@ -410,7 +436,7 @@ COMMANDS = {
     "health": cmd_health, "diff": cmd_diff, "zscores": cmd_zscores,
     "unmatched": cmd_unmatched, "search": cmd_search, "map": cmd_map,
     "teams": cmd_teams, "add-drop": cmd_adddrop, "injury": cmd_injury, "opponent": cmd_opponent,
-    "matchup": cmd_matchup, "tool": cmd_tool, "mcp": cmd_mcp, "mcp-config": cmd_mcp_config,
+    "matchup": cmd_matchup, "standings": cmd_standings, "tool": cmd_tool, "mcp": cmd_mcp, "mcp-config": cmd_mcp_config,
 }
 
 

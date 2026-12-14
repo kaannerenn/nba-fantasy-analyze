@@ -11,7 +11,7 @@ import sqlite3
 from dataclasses import replace
 from datetime import date, timedelta
 
-from . import adddrop, health, injuries, matchup, snapshots
+from . import adddrop, health, injuries, matchup, season_totals, snapshots
 from .config import CATEGORIES, League, Settings
 from .matching import PlayerMatcher, normalize_name
 from .projections import PlayerProjection, build_context, build_projections
@@ -119,6 +119,7 @@ def overview(conn: sqlite3.Connection, settings: Settings) -> dict:
             "league": h.name, "slug": h.slug, "my_team": lg.my_team if lg else None,
             "punt": list(lg.punt) if lg else [], "last_roster": h.last_snapshot, "teams": h.teams,
             "players": h.players, "unmatched": h.unmatched, "this_week_opponent": opp,
+            "season_totals_as_of": season_totals.latest(conn, h.slug)[0],
             "warnings": h.warnings,
         })
     return {
@@ -172,6 +173,10 @@ def team_analysis(conn: sqlite3.Connection, settings: Settings, league: str, tea
     opp = snapshots.get_opponent(conn, lg.slug, state.ctx.today, state.team_names.get(key, key))
     return {
         "league": lg.name, "team": state.team_names.get(key, key), "horizon": HORIZONS[horizon],
+        "ranking_basis": "PROJEKSİYON: bugünkü kadronun bu ufukta beklenen haftalık değerleri ve "
+                         "ligdeki diğer takımların bugünkü kadrolarına göre sırası. Yahoo'daki sezon "
+                         "toplamı (geçmiş) değildir; onun için yahoo_season_to_date'e bak.",
+        "yahoo_season_to_date": _season_vs_projection(conn, lg.slug, key, profile),
         "roster_date": state.roster_date, "stats_date": state.stats_date,
         "n_teams": len(state.teams), "punt": list(punt),
         "expected_weekly_category_wins_vs_league": _r(base),
@@ -185,6 +190,44 @@ def team_analysis(conn: sqlite3.Connection, settings: Settings, league: str, tea
         "this_week_opponent": state.team_names.get(opp, opp) if opp else None,
         "notes": ["takvim yok: haftada 3.5 maç varsayıldı"] if not state.ctx.scheduled else [],
     }
+
+
+def _season_vs_projection(conn, league_slug: str, key: str, profile) -> dict:
+    d, rows = season_totals.latest(conn, league_slug)
+    if not d or key not in rows:
+        return {"available": False,
+                "how_to": f"imports/{league_slug}/sezon/<tarih>.csv ile Yahoo sezon toplamlarını ekle"}
+    rk = season_totals.ranks(rows)[key]
+    r = rows[key]
+    proj = {c.cat: c.rank for c in profile}
+    cats = []
+    for c, col in season_totals.COLS.items():
+        if r[col] is None:
+            continue
+        cats.append({"cat": c, "season_value": _r(r[col], 3 if c in ("FG%", "FT%") else 1),
+                     "season_rank": rk.get(c), "projected_rank": proj.get(c),
+                     "trend": None if rk.get(c) is None else
+                     ("iyileşiyor" if proj[c] < rk[c] - 1 else "kötüleşiyor" if proj[c] > rk[c] + 1
+                      else "benzer")})
+    rec = f"{r['wins']}-{r['losses'] or 0}-{r['ties'] or 0}" if r["wins"] is not None else None
+    return {"available": True, "as_of": d, "record": rec, "n_teams": len(rows), "categories": cats,
+            "meaning": "season_rank = sezon başından bugüne gerçekleşen (o tarihlerdeki kadrolarla); "
+                       "projected_rank = bugünkü kadronun bundan sonrası. Fark kadro değişikliği, "
+                       "sakatlık ya da form değişiminden gelir."}
+
+
+def standings(conn: sqlite3.Connection, settings: Settings, league: str) -> dict:
+    lg = _league(settings, league)
+    out = season_totals.standings(conn, lg.slug)
+    out["league"] = lg.name
+    if not out["available"]:
+        out["how_to"] = f"imports/{lg.slug}/sezon/<tarih>.csv ile Yahoo sezon toplamlarını ekle"
+    else:
+        mine = adddrop.team_key(lg.my_team) if lg.my_team else None
+        for t in out["teams"]:
+            t["is_my_team"] = mine is not None and adddrop.team_key(t["team"]) == mine
+        out["meaning"] = "Yahoo'daki gerçekleşen sezon toplamları (geçmiş) ve bunlara göre sıralar"
+    return out
 
 
 # --- Eşleşme -------------------------------------------------------------------
