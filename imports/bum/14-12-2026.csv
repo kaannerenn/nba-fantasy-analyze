@@ -1,0 +1,234 @@
+team,player,nba_team,positions,slot,status
+MELO,Shai Gilgeous-Alexander,OKC,"PG",PG,
+MELO,Grayson Allen,CHA,"SG,SF",SG,
+MELO,T.J. McConnell,IND,"PG",G,
+MELO,Jaden McDaniels,MIN,"SF",SF,
+MELO,Toumani Camara,POR,"SF,PF",PF,
+MELO,Anthony Black,ORL,"PG,SG,SF",F,
+MELO,Wendell Carter Jr.,ORL,"C",C,
+MELO,Jamal Murray,DEN,"PG",Util,
+MELO,Ajay Mitchell,OKC,"PG,SG,SF",Util,
+MELO,Maxime Raynaud,SAC,"C",BN,
+MELO,Andrew Wiggins,MIA,"SG,SF,PF",BN,
+MELO,Jake LaRavia,LAL,"SF,PF",BN,
+MELO,Charles Bassey,GSW,"C",BN,
+MELO,Tyrese Haliburton,IND,"PG,SG",IL,O
+Cevahir Broncos,Stephon Castle,SAS,"PG,SG,SF",PG,
+Cevahir Broncos,Norman Powell,CHI,"SG,SF",SG,O
+Cevahir Broncos,Derrick White,BOS,"PG,SG",G,
+Cevahir Broncos,Kyle Kuzma,MIL,"SF,PF",SF,Q
+Cevahir Broncos,Brice Sensabaugh,UTA,"SG,SF,PF",PF,
+Cevahir Broncos,Caleb Martin,DAL,"SF,PF",F,
+Cevahir Broncos,Draymond Green,GSW,"PF,C",C,Q
+Cevahir Broncos,John Collins,DET,"PF,C",C,
+Cevahir Broncos,Duncan Robinson,DET,"SG,SF",Util,
+Cevahir Broncos,Danny Wolf,BKN,"PF,C",Util,
+Cevahir Broncos,Ty Jerome,MEM,"PG,SG",BN,O
+Cevahir Broncos,Jalen Johnson,ATL,"SF,PF",BN,O
+Cevahir Broncos,Kevin Porter Jr.,ORL,"PG,SG",BN,
+Cevahir Broncos,Paolo Banchero,ORL,"PF",IL,O
+Cevahir Broncos,Caleb Wilson,CHI,"PF",IL,O
+Gergin Ataman SK,Tre Jones,CHI,"PG,SG",PG,
+Gergin Ataman SK,Brayden Burries,MIL,"PG,SG",SG,
+Gergin Ataman SK,Stephen Curry,GSW,"PG",G,
+Gergin Ataman SK,Derrick Jones Jr.,LAC,"SF,PF",SF,
+Gergin Ataman SK,Giannis Antetokounmpo,MIA,"PF,C",PF,
+Gergin Ataman SK,Christian Braun,DEN,"SG,SF,PF",F,
+Gergin Ataman SK,Alperen Şengün,HOU,"PF,C",C,
+Gergin Ataman SK,Jakob Poeltl,TOR,"C",C,
+Gergin Ataman SK,DeMar DeRozan,DEN,"SF,PF",Util,
+Gergin Ataman SK,Kris Murray,MEM,"SG,SF",Util,
+Gergin Ataman SK,Scoot Henderson,POR,"PG",BN,
+Gergin Ataman SK,Jonathan Kuminga,MIN,"SF,PF",BN,
+Gergin Ataman SK,Joan Beringer,MIN,"PF,C",BN,Q
+Tarantino Raptors,Mikel Brown Jr.,BKN,"PG",PG,
+Tarantino Raptors,Keaton Wagler,LAC,"SG",SG,
+Tarantino Raptors,Jalen Green,NOP,"SG,SF",G,
+Tarantino Raptors,Keldon Johnson,SAS,"SF,PF",SF,O
+Tarantino Raptors,Saddiq Bey,NOP,"SF,PF",PF,
+Tarantino Raptors,Josh Hart,NYK,"SG,SF",F,
+Tarantino Raptors,Naz Reid,CHA,"PF,C",C,
+Tarantino Raptors,Oso Ighodaro,PHX,"C",C,
+Tarantino Raptors,Allen Graves,TOR,"PF",Util,
+Tarantino Raptors,Herbert Jones,NOP,"SG,SF",Util,
+Tarantino Raptors,Trae Young,WAS,"PG",BN,
+Tarantino Raptors,Klay Thompson,MIA,"SG,SF",BN,
+Tarantino Raptors,Ace Bailey,UTA,"SF,PF",BN,
+Tarantino Raptors,Cade Cunningham,DET,"PG,SG",IL,O
+Tarantino Raptors,Jalen Duren,DET,"C",IL,O
+SGA’İN SAĞ BÜLLÜĞÜ,Dyson Daniels,ATL,"SG,SF",SG,
+SGA’İN SAĞ BÜLLÜĞÜ,Matisse Thybulle,LAL,"SG,SF",G,
+SGA’İN SAĞ BÜLLÜĞÜ,Trey Murphy III,BKN,"SG,SF",SF,
+SGA’İN SAĞ BÜLLÜĞÜ,Karl-Anthony Towns,NYK,"PF,C",PF,
+SGA’İN SAĞ BÜLLÜĞÜ,Dominick Barlow,PHI,"PF,C",F,P
+SGA’İN SAĞ BÜLLÜĞÜ,Walker Kessler,LAL,"C",C,
+SGA’İN SAĞ BÜLLÜĞÜ,Moussa Diabaté,CHA,"PF,C",Util,
+SGA’İN SAĞ BÜLLÜĞÜ,Donovan Clingan,POR,"C",Util,
+SGA’İN SAĞ BÜLLÜĞÜ,Dejounte Murray,PHX,"PG,SG",BN,
+SGA’İN SAĞ BÜLLÜĞÜ,Jalen Suggs,ORL,"PG,SG",BN,
+SGA’İN SAĞ BÜLLÜĞÜ,Jusuf Nurkić,UTA,"C",BN,
+SGA’İN SAĞ BÜLLÜĞÜ,Aaron Wiggins,ATL,"SG,SF",BN,
+SGA’İN SAĞ BÜLLÜĞÜ,Kingston Flemings,ATL,"PG",BN,
+SGA’İN SAĞ BÜLLÜĞÜ,CJ McCollum,ATL,"PG,SG",IL,O
+SGA’İN SAĞ BÜLLÜĞÜ,Donte DiVincenzo,MIN,"SG,SF",IL,O
+Dikilitash State,Darius Acuff Jr.,SAC,"PG",PG,
+Dikilitash State,Amen Thompson,HOU,"PG,SG,SF",SG,
+Dikilitash State,Marcus Smart,HOU,"PG,SG",G,
+Dikilitash State,Matas Buzelis,CHI,"SF,PF",SF,
+Dikilitash State,Evan Mobley,CLE,"PF,C",PF,
+Dikilitash State,Rui Hachimura,LAC,"SF,PF",F,
+Dikilitash State,Nic Claxton,CHI,"C",C,
+Dikilitash State,P.J. Washington,DAL,"PF,C",C,
+Dikilitash State,AJ Dybantsa,WAS,"SF",Util,
+Dikilitash State,Ryan Conwell,MIA,"SG",Util,
+Dikilitash State,Jalen Brunson,NYK,"PG",BN,Q
+Dikilitash State,Cedric Coward,MEM,"SG,SF",BN,
+Dikilitash State,Ayo Dosunmu,MIN,"PG,SG",BN,
+Dikilitash State,De'Aaron Fox,SAS,"PG",IL,O
+Dikilitash State,Javonte Green,DET,"SG,SF",IL,O
+Los Kandıra Lakers,Kris Dunn,LAC,"PG,SG",PG,
+Los Kandıra Lakers,De'Anthony Melton,GSW,"PG,SG",SG,
+Los Kandıra Lakers,Cam Spencer,MEM,"PG,SG",G,
+Los Kandıra Lakers,Peyton Watson,CLE,"SF,PF",SF,
+Los Kandıra Lakers,Bam Adebayo,MIA,"PF,C",PF,
+Los Kandıra Lakers,Max Strus,LAC,"SF,PF",F,
+Los Kandıra Lakers,Zach Edey,MEM,"C",C,
+Los Kandıra Lakers,Jaxson Hayes,UTA,"C",C,
+Los Kandıra Lakers,Brook Lopez,LAC,"C",Util,
+Los Kandıra Lakers,James Harden,CLE,"PG,SG",Util,
+Los Kandıra Lakers,Davion Mitchell,MIA,"PG",BN,
+Los Kandıra Lakers,Luka Dončić,LAL,"PG,SG",BN,O
+Los Kandıra Lakers,Zaccharie Risacher,DAL,"SF,PF",BN,
+Los Kandıra Lakers,Kon Knueppel,CHA,"SG,SF",IL,O
+Los Kandıra Lakers,Jimmy Butler III,GSW,"SF,PF",IL,O
+Yenikent SK,Nickeil Alexander-Walker,ATL,"PG,SG",PG,
+Yenikent SK,Kevin Durant,HOU,"SG,SF,PF",SG,
+Yenikent SK,Immanuel Quickley,TOR,"PG,SG",G,
+Yenikent SK,Michael Porter Jr.,NOP,"SF,PF",SF,
+Yenikent SK,Obi Toppin,IND,"SF,PF",PF,
+Yenikent SK,Brandon Ingram,LAC,"SG,SF,PF",F,
+Yenikent SK,Rudy Gobert,MIN,"C",C,
+Yenikent SK,Aaron Gordon,DEN,"PF,C",C,
+Yenikent SK,VJ Edgecombe,PHI,"PG,SG",Util,
+Yenikent SK,Isaiah Joe,DET,"SG,SF",Util,
+Yenikent SK,Isaiah Stewart,MEM,"PF,C",BN,
+Yenikent SK,Khaman Maluach,PHX,"C",BN,Q
+Yenikent SK,Lauri Markkanen,UTA,"SF,PF",BN,
+Yenikent SK,Myles Turner,MIL,"C",IL,O
+Yenikent SK,Luguentz Dort,ATL,"SG,SF",IL,O
+Fıçıcı Rüstem,Jamal Shead,TOR,"PG",PG,
+Fıçıcı Rüstem,Collin Gillespie,PHX,"PG,SG",SG,
+Fıçıcı Rüstem,Tyrese Maxey,PHI,"PG",G,
+Fıçıcı Rüstem,Kelly Oubre Jr.,IND,"SF,PF",SF,
+Fıçıcı Rüstem,Jaylen Brown,PHI,"SG,SF,PF",PF,O
+Fıçıcı Rüstem,De'Andre Hunter,SAC,"SF,PF",F,
+Fıçıcı Rüstem,Jarrett Allen,CLE,"C",C,
+Fıçıcı Rüstem,Domantas Sabonis,SAC,"PF,C",C,
+Fıçıcı Rüstem,Isaiah Collier,UTA,"PG,SG",Util,
+Fıçıcı Rüstem,Jared McCain,OKC,"PG,SG",Util,
+Fıçıcı Rüstem,Coby White,CHA,"PG,SG",BN,
+Fıçıcı Rüstem,Brandon Miller,CHA,"SF,PF",BN,
+Fıçıcı Rüstem,Onyeka Okongwu,ATL,"C",BN,
+Fıçıcı Rüstem,Ja Morant,POR,"PG",IL,
+EdoUçar,Keyonte George,UTA,"PG,SG",PG,
+EdoUçar,Darryn Peterson,UTA,"PG,SG",SG,
+EdoUçar,Austin Reaves,LAL,"PG,SG,SF",G,
+EdoUçar,Quentin Grimes,LAL,"SG,SF",SF,
+EdoUçar,Julian Champagnie,SAS,"SF,PF",PF,
+EdoUçar,Paul George,BOS,"SF,PF",F,O
+EdoUçar,Ivica Zubac,IND,"C",C,
+EdoUçar,Andre Drummond,NYK,"C",C,
+EdoUçar,Luka Garza,BOS,"C",Util,
+EdoUçar,Daniel Gafford,DAL,"C",Util,
+EdoUçar,OG Anunoby,NYK,"SF,PF",BN,
+EdoUçar,Fred VanVleet,HOU,"PG",BN,
+EdoUçar,Jabari Smith Jr.,HOU,"PF,C",BN,
+EdoUçar,RJ Barrett,TOR,"SG,SF,PF",IL,
+EdoUçar,Chet Holmgren,OKC,"PF,C",IL,O
+İstiklal Travesties,Reed Sheppard,HOU,"PG,SG",PG,
+İstiklal Travesties,Kyrie Irving,DAL,"PG,SG",SG,D
+İstiklal Travesties,Aaron Nesmith,IND,"SG,SF",G,
+İstiklal Travesties,Alex Caruso,OKC,"SG,SF",SF,
+İstiklal Travesties,Julius Randle,BKN,"PF",PF,
+İstiklal Travesties,Isaac Okoro,CHI,"SG,SF",F,
+İstiklal Travesties,Robert Williams III,POR,"C",C,
+İstiklal Travesties,Jalen Smith,CHI,"PF,C",C,
+İstiklal Travesties,Nikola Jokić,DEN,"C",Util,
+İstiklal Travesties,Payton Pritchard,BOS,"PG",Util,O
+İstiklal Travesties,Dillon Brooks,PHX,"SF,PF",BN,
+İstiklal Travesties,Goga Bitadze,ORL,"C",BN,
+İstiklal Travesties,Franz Wagner,ORL,"SF,PF",BN,O
+İstiklal Travesties,Damian Lillard,POR,"PG",IL,O
+İstiklal Travesties,Pelle Larsson,MIA,"SG,SF",IL,Q
+Adem Boner's,Bones Hyland,MIN,"PG,SG",PG,
+Adem Boner's,Devin Booker,PHX,"PG,SG",SG,
+Adem Boner's,Christian Anderson Jr.,CHA,"PG",G,
+Adem Boner's,Kevin Huerter,DET,"SG,SF",SF,
+Adem Boner's,Tari Eason,HOU,"SG,SF,PF",PF,
+Adem Boner's,Paul Reed,DET,"PF,C",F,O
+Adem Boner's,Precious Achiuwa,SAC,"PF,C",C,
+Adem Boner's,Scottie Barnes,TOR,"SF,PF,C",C,
+Adem Boner's,Ja'Kobe Walter,TOR,"PG,SG",Util,
+Adem Boner's,Joel Embiid,PHI,"C",Util,
+Adem Boner's,Ziaire Williams,LAL,"SG,SF",BN,
+Adem Boner's,Tristan da Silva,ORL,"SF,PF",BN,
+Adem Boner's,Sidy Cissoko,POR,"SF,PF",BN,
+Adem Boner's,Anthony Edwards,MIN,"PG,SG",IL,O
+Adem Boner's,Jaren Jackson Jr.,UTA,"PF,C",IL,O
+Boston Donuts,Daniss Jenkins,DET,"PG,SG",PG,
+Boston Donuts,Deni Avdija,POR,"SG,SF,PF",SG,
+Boston Donuts,Dylan Harper,SAS,"PG,SG,SF",G,O
+Boston Donuts,Bennedict Mathurin,NOP,"SG,SF",SF,O
+Boston Donuts,Pascal Siakam,IND,"PF,C",PF,
+Boston Donuts,Devin Vassell,SAS,"SG,SF",F,
+Boston Donuts,Yves Missi,NOP,"C",C,
+Boston Donuts,Zion Williamson,NOP,"PF,C",C,
+Boston Donuts,Cooper Flagg,DAL,"SG,SF,PF",Util,
+Boston Donuts,Zach LaVine,SAC,"PG,SG,SF",Util,
+Boston Donuts,Mikal Bridges,NYK,"SF,PF",BN,
+Boston Donuts,LeBron James,PHI,"SF,PF",BN,
+Boston Donuts,Alex Sarr,WAS,"C",BN,
+Reşatbey Ballers,Andrew Nembhard,IND,"PG,SG",PG,
+Reşatbey Ballers,Brandin Podziemski,GSW,"PG,SG",SG,
+Reşatbey Ballers,Sam Merrill,CLE,"SG,SF",G,
+Reşatbey Ballers,Yaxel Lendeborg,GSW,"SF,PF",SF,
+Reşatbey Ballers,Derik Queen,NOP,"PF,C",PF,
+Reşatbey Ballers,Kenrich Williams,OKC,"PF,C",F,
+Reşatbey Ballers,Collin Murray-Boyles,TOR,"PF,C",C,O
+Reşatbey Ballers,Isaiah Hartenstein,OKC,"C",C,O
+Reşatbey Ballers,Ryan Rollins,MIL,"PG,SG",Util,
+Reşatbey Ballers,Desmond Bane,ORL,"SG,SF",Util,
+Reşatbey Ballers,Kyshawn George,WAS,"SG,SF,PF",BN,Q
+Reşatbey Ballers,Bilal Coulibaly,WAS,"SG,SF",BN,
+Reşatbey Ballers,Anthony Davis,WAS,"PF,C",BN,
+Reşatbey Ballers,LaMelo Ball,MIN,"PG",IL,O
+Reşatbey Ballers,Kawhi Leonard,TOR,"SG,SF,PF",IL,O
+Kadıköy Boğası,Darius Garland,LAC,"PG",PG,
+Kadıköy Boğası,Meleek Thomas,CLE,"SG",SG,
+Kadıköy Boğası,Donovan Mitchell,CLE,"PG,SG",G,
+Kadıköy Boğası,Keegan Murray,SAC,"SF,PF",SF,O
+Kadıköy Boğası,Jayson Tatum,BOS,"SF,PF",PF,
+Kadıköy Boğası,Gui Santos,GSW,"SF,PF",F,
+Kadıköy Boğası,Day'Ron Sharpe,BKN,"C",C,
+Kadıköy Boğası,Kel'el Ware,MIL,"C",C,
+Kadıköy Boğası,Aday Mara,OKC,"C",Util,
+Kadıköy Boğası,Tobias Harris,SAS,"PF",Util,
+Kadıköy Boğası,Jaylen Wells,MEM,"SG,SF",BN,
+Kadıköy Boğası,Jaime Jaquez Jr.,MIL,"SG,SF,PF",BN,
+Kadıköy Boğası,Sandro Mamukelashvili,LAL,"PF,C",BN,
+Kadıköy Boğası,Neemias Queta,BOS,"C",IL,O
+Kadıköy Boğası,Jrue Holiday,POR,"PG,SG",IL,O
+Gölcük State Warriors,Josh Giddey,CHI,"PG,SG",PG,
+Gölcük State Warriors,Tyler Herro,MIL,"PG,SG",SG,
+Gölcük State Warriors,Jeremiah Fears,NOP,"PG,SG",G,
+Gölcük State Warriors,Ausar Thompson,DET,"SG,SF,PF",SF,
+Gölcük State Warriors,Miles Bridges,PHX,"PF",PF,
+Gölcük State Warriors,Jerami Grant,MEM,"SF,PF",F,
+Gölcük State Warriors,Victor Wembanyama,SAS,"C",C,
+Gölcük State Warriors,Noah Clowney,BKN,"PF,C",C,
+Gölcük State Warriors,Jordan Poole,BKN,"PG,SG",Util,
+Gölcük State Warriors,Jamison Battle,TOR,"SF,PF",Util,
+Gölcük State Warriors,Tyrese Proctor,CLE,"PG,SG",BN,
+Gölcük State Warriors,Cameron Johnson,DEN,"SF,PF",BN,
+Gölcük State Warriors,Bobby Portis Jr.,MIA,"PF,C",BN,
+Gölcük State Warriors,Cameron Boozer,MEM,"PF,C",IL,O

@@ -1,0 +1,236 @@
+team,player,nba_team,positions,slot,status
+Pamukova Penetrators,Fred VanVleet,HOU,"PG",PG,
+Pamukova Penetrators,Isaiah Joe,DET,"SG,SF",SG,
+Pamukova Penetrators,Deni Avdija,POR,"SG,SF,PF",G,
+Pamukova Penetrators,Peyton Watson,CLE,"SF,PF",SF,
+Pamukova Penetrators,De'Andre Hunter,SAC,"SF,PF",PF,
+Pamukova Penetrators,Mikal Bridges,NYK,"SF,PF",F,
+Pamukova Penetrators,Alperen Şengün,HOU,"PF,C",C,
+Pamukova Penetrators,Day'Ron Sharpe,BKN,"C",FC,
+Pamukova Penetrators,Ajay Mitchell,OKC,"PG,SG,SF",Util,
+Pamukova Penetrators,Daniel Gafford,DAL,"C",Util,
+Pamukova Penetrators,Jalen Brunson,NYK,"PG",BN,Q
+Pamukova Penetrators,Ryan Rollins,MIL,"PG,SG",BN,
+Pamukova Penetrators,Onyeka Okongwu,ATL,"C",BN,
+Pamukova Penetrators,Maxime Raynaud,SAC,"C",IL,
+Ant-idepressants,Jared McCain,OKC,"PG,SG",PG,
+Ant-idepressants,Jordan Poole,BKN,"PG,SG",SG,
+Ant-idepressants,Jalen Green,NOP,"SG,SF",G,
+Ant-idepressants,Matas Buzelis,CHI,"SF,PF",SF,
+Ant-idepressants,Jalen Smith,CHI,"PF,C",PF,
+Ant-idepressants,Jayson Tatum,BOS,"SF,PF",F,
+Ant-idepressants,Nic Claxton,CHI,"C",C,
+Ant-idepressants,Ivica Zubac,IND,"C",FC,
+Ant-idepressants,Immanuel Quickley,TOR,"PG,SG",Util,
+Ant-idepressants,Mitchell Robinson,BOS,"C",Util,
+Ant-idepressants,Brayden Burries,MIL,"PG,SG",BN,
+Ant-idepressants,Tristan da Silva,ORL,"SF,PF",BN,
+Ant-idepressants,Aaron Wiggins,ATL,"SG,SF",BN,
+Ant-idepressants,Anthony Edwards,MIN,"PG,SG",IL,O
+Ant-idepressants,Donte DiVincenzo,MIN,"SG,SF",IL,O
+Mücadeleye Devam,Darius Acuff Jr.,SAC,"PG",PG,
+Mücadeleye Devam,Amen Thompson,HOU,"PG,SG,SF",SG,
+Mücadeleye Devam,Darius Garland,LAC,"PG",G,
+Mücadeleye Devam,Michael Porter Jr.,NOP,"SF,PF",SF,
+Mücadeleye Devam,Jabari Smith Jr.,HOU,"PF,C",PF,
+Mücadeleye Devam,Toumani Camara,POR,"SF,PF",F,
+Mücadeleye Devam,Zion Williamson,NOP,"PF,C",C,
+Mücadeleye Devam,Oso Ighodaro,PHX,"C",FC,
+Mücadeleye Devam,Christian Braun,DEN,"SG,SF,PF",Util,
+Mücadeleye Devam,Marcus Smart,HOU,"PG,SG",Util,
+Mücadeleye Devam,Cam Thomas,UTA,"PG,SG",BN,
+Mücadeleye Devam,Scoot Henderson,POR,"PG",BN,
+Mücadeleye Devam,Alex Sarr,WAS,"C",BN,
+Mücadeleye Devam,Franz Wagner,ORL,"SF,PF",IL,O
+Mücadeleye Devam,Jaylen Brown,PHI,"SG,SF,PF",IL,O
+Ball Me Maybe,Kingston Flemings,ATL,"PG",PG,
+Ball Me Maybe,Herbert Jones,NOP,"SG,SF",SG,
+Ball Me Maybe,Jordan Hawkins,CHI,"SG,SF",G,
+Ball Me Maybe,Klay Thompson,MIA,"SG,SF",SF,
+Ball Me Maybe,Jonathan Kuminga,MIN,"SF,PF",PF,
+Ball Me Maybe,Giannis Antetokounmpo,MIA,"PF,C",F,
+Ball Me Maybe,Donovan Clingan,POR,"C",C,
+Ball Me Maybe,AJ Dybantsa,WAS,"SF",FC,
+Ball Me Maybe,Ayo Dosunmu,MIN,"PG,SG",Util,
+Ball Me Maybe,Yaxel Lendeborg,GSW,"SF,PF",Util,
+Ball Me Maybe,Cam Spencer,MEM,"PG,SG",BN,
+Ball Me Maybe,Austin Reaves,LAL,"PG,SG,SF",BN,
+Ball Me Maybe,Adem Bona,PHI,"C",BN,
+Ball Me Maybe,Kyle Kuzma,MIL,"SF,PF",IL,Q
+Ball Me Maybe,LaMelo Ball,MIN,"PG",IL,O
+HALIBAN,Ja'Kobe Walter,TOR,"PG,SG",PG,
+HALIBAN,Tyrese Haliburton,IND,"PG,SG",SG,O
+HALIBAN,Jaylon Tyson,CLE,"SG,SF,PF",G,
+HALIBAN,Obi Toppin,IND,"SF,PF",SF,
+HALIBAN,Ace Bailey,UTA,"SF,PF",PF,
+HALIBAN,Sam Merrill,CLE,"SG,SF",F,
+HALIBAN,Kenrich Williams,OKC,"PF,C",C,
+HALIBAN,Jaime Jaquez Jr.,MIL,"SG,SF,PF",FC,
+HALIBAN,John Collins,DET,"PF,C",Util,
+HALIBAN,Ja Morant,POR,"PG",Util,
+HALIBAN,Devin Booker,PHX,"PG,SG",BN,
+HALIBAN,Walker Kessler,LAL,"C",BN,
+HALIBAN,Jaden McDaniels,MIN,"SF",BN,
+HALIBAN,Damian Lillard,POR,"PG",IL,O
+HALIBAN,Terrence Shannon Jr.,MIN,"SG,SF",IL,Q
+Karşıyaka Lions,Stephon Castle,SAS,"PG,SG,SF",PG,
+Karşıyaka Lions,Buddy Hield,CHI,"SG,SF",SG,
+Karşıyaka Lions,De'Anthony Melton,GSW,"PG,SG",G,
+Karşıyaka Lions,DeMar DeRozan,DEN,"SF,PF",SF,
+Karşıyaka Lions,Bobby Portis Jr.,MIA,"PF,C",PF,
+Karşıyaka Lions,Kris Murray,MEM,"SG,SF",F,
+Karşıyaka Lions,Rudy Gobert,MIN,"C",C,
+Karşıyaka Lions,Darryn Peterson,UTA,"PG,SG",Util,
+Karşıyaka Lions,Donovan Mitchell,CLE,"PG,SG",Util,
+Karşıyaka Lions,Aday Mara,OKC,"C",BN,
+Karşıyaka Lions,Bones Hyland,MIN,"PG,SG",BN,
+Karşıyaka Lions,Evan Mobley,CLE,"PF,C",BN,
+Karşıyaka Lions,Jamal Murray,DEN,"PG",BN,
+Karşıyaka Lions,Kon Knueppel,CHA,"SG,SF",IL,O
+Karşıyaka Lions,Paul Reed,DET,"PF,C",IL,O
+Braxton KEY,Nickeil Alexander-Walker,ATL,"PG,SG",PG,
+Braxton KEY,Keaton Wagler,LAC,"SG",SG,
+Braxton KEY,Grayson Allen,CHA,"SG,SF",G,
+Braxton KEY,Trey Murphy III,BKN,"SG,SF",SF,
+Braxton KEY,Pascal Siakam,IND,"PF,C",PF,
+Braxton KEY,Desmond Bane,ORL,"SG,SF",F,
+Braxton KEY,Noah Clowney,BKN,"PF,C",C,
+Braxton KEY,Kel'el Ware,MIL,"C",FC,
+Braxton KEY,Tyler Herro,MIL,"PG,SG",Util,
+Braxton KEY,Khaman Maluach,PHX,"C",Util,Q
+Braxton KEY,Charles Bassey,GSW,"C",BN,
+Braxton KEY,Anthony Black,ORL,"PG,SG,SF",BN,
+Braxton KEY,Andrew Wiggins,MIA,"SG,SF,PF",BN,
+Braxton KEY,Ty Jerome,MEM,"PG,SG",IL,O
+Braxton KEY,Chet Holmgren,OKC,"PF,C",IL,O
+Ali Seyit's Bold Team,Josh Giddey,CHI,"PG,SG",PG,
+Ali Seyit's Bold Team,James Harden,CLE,"PG,SG",SG,
+Ali Seyit's Bold Team,Brice Sensabaugh,UTA,"SG,SF,PF",G,
+Ali Seyit's Bold Team,Derrick Jones Jr.,LAC,"SF,PF",SF,
+Ali Seyit's Bold Team,Julian Champagnie,SAS,"SF,PF",PF,
+Ali Seyit's Bold Team,Derik Queen,NOP,"PF,C",F,
+Ali Seyit's Bold Team,Scottie Barnes,TOR,"SF,PF,C",C,
+Ali Seyit's Bold Team,Dillon Brooks,PHX,"SF,PF",FC,
+Ali Seyit's Bold Team,Ousmane Dieng,MIL,"SF,PF",Util,
+Ali Seyit's Bold Team,Jarrett Allen,CLE,"C",Util,
+Ali Seyit's Bold Team,Trae Young,WAS,"PG",BN,
+Ali Seyit's Bold Team,Naji Marshall,DAL,"SG,SF,PF",BN,
+Ali Seyit's Bold Team,Draymond Green,GSW,"PF,C",BN,Q
+DonCiccio,Kris Dunn,LAC,"PG,SG",PG,
+DonCiccio,Reed Sheppard,HOU,"PG,SG",SG,
+DonCiccio,Derrick White,BOS,"PG,SG",G,
+DonCiccio,Cameron Johnson,DEN,"SF,PF",SF,
+DonCiccio,Danny Wolf,BKN,"PF,C",PF,
+DonCiccio,Cedric Coward,MEM,"SG,SF",F,
+DonCiccio,Robert Williams III,POR,"C",C,
+DonCiccio,Moussa Diabaté,CHA,"PF,C",FC,
+DonCiccio,Jeremiah Fears,NOP,"PG,SG",Util,
+DonCiccio,Joel Embiid,PHI,"C",Util,
+DonCiccio,Luka Dončić,LAL,"PG,SG",BN,O
+DonCiccio,Lauri Markkanen,UTA,"SF,PF",BN,
+DonCiccio,Collin Sexton,LAL,"PG,SG",BN,
+DonCiccio,Keldon Johnson,SAS,"SF,PF",IL,O
+DonCiccio,Isaiah Hartenstein,OKC,"C",IL,O
+Not Penny’s Boat,Bogdan Bogdanović,HOU,"PG,SG,SF",PG,
+Not Penny’s Boat,Devin Vassell,SAS,"SG,SF",SG,
+Not Penny’s Boat,Alex Caruso,OKC,"SG,SF",G,
+Not Penny’s Boat,Kelly Oubre Jr.,IND,"SF,PF",SF,
+Not Penny’s Boat,Mario Hezonja,CLE,"SF,PF",PF,
+Not Penny’s Boat,Naz Reid,CHA,"PF,C",F,
+Not Penny’s Boat,Nikola Jokić,DEN,"C",C,
+Not Penny’s Boat,Wendell Carter Jr.,ORL,"C",FC,
+Not Penny’s Boat,Brandin Podziemski,GSW,"PG,SG",Util,
+Not Penny’s Boat,Landry Shamet,NYK,"SG,SF",Util,
+Not Penny’s Boat,VJ Edgecombe,PHI,"PG,SG",BN,
+Not Penny’s Boat,Bilal Coulibaly,WAS,"SG,SF",BN,
+Not Penny’s Boat,Cooper Flagg,DAL,"SG,SF,PF",BN,
+Not Penny’s Boat,GG Jackson,MEM,"SF,PF,C",IL,O
+vasat fc,Stephen Curry,GSW,"PG",PG,
+vasat fc,Aaron Nesmith,IND,"SG,SF",SG,
+vasat fc,Ausar Thompson,DET,"SG,SF,PF",G,
+vasat fc,Tari Eason,HOU,"SG,SF,PF",SF,
+vasat fc,Kevin Durant,HOU,"SG,SF,PF",F,
+vasat fc,Brandon Ingram,LAC,"SG,SF,PF",FC,
+vasat fc,Miles Bridges,PHX,"PF",Util,
+vasat fc,Trey Lyles,MIN,"PF",Util,
+vasat fc,Brook Lopez,LAC,"C",BN,
+vasat fc,Rui Hachimura,LAC,"SF,PF",BN,
+vasat fc,Precious Achiuwa,SAC,"PF,C",BN,
+vasat fc,Scotty Pippen Jr.,MEM,"PG",BN,
+vasat fc,Goga Bitadze,ORL,"C",BN,
+vasat fc,Cade Cunningham,DET,"PG,SG",IL,O
+Erkin's Grand Team,Davion Mitchell,MIA,"PG",PG,
+Erkin's Grand Team,Isaac Okoro,CHI,"SG,SF",SG,
+Erkin's Grand Team,Norman Powell,CHI,"SG,SF",G,O
+Erkin's Grand Team,Jerami Grant,MEM,"SF,PF",SF,
+Erkin's Grand Team,Max Strus,LAC,"SF,PF",PF,
+Erkin's Grand Team,P.J. Washington,DAL,"PF,C",F,
+Erkin's Grand Team,Domantas Sabonis,SAC,"PF,C",C,
+Erkin's Grand Team,Yves Missi,NOP,"C",FC,
+Erkin's Grand Team,Jaylin Williams,OKC,"PF,C",Util,
+Erkin's Grand Team,Tobias Harris,SAS,"PF",Util,
+Erkin's Grand Team,Tyrese Maxey,PHI,"PG",BN,
+Erkin's Grand Team,Luguentz Dort,ATL,"SG,SF",BN,O
+Erkin's Grand Team,Karl-Anthony Towns,NYK,"PF,C",BN,
+Erkin's Grand Team,CJ McCollum,ATL,"PG,SG",IL,O
+Erkin's Grand Team,Jalen Williams,OKC,"SF,PF",IL,O
+Invisible Hand,Mikel Brown Jr.,BKN,"PG",PG,
+Invisible Hand,Coby White,CHA,"PG,SG",SG,
+Invisible Hand,Zach LaVine,SAC,"PG,SG,SF",G,
+Invisible Hand,Brandon Miller,CHA,"SF,PF",SF,
+Invisible Hand,Anthony Davis,WAS,"PF,C",PF,
+Invisible Hand,Josh Hart,NYK,"SG,SF",F,
+Invisible Hand,Jaxson Hayes,UTA,"C",C,
+Invisible Hand,Zach Edey,MEM,"C",FC,
+Invisible Hand,Dylan Harper,SAS,"PG,SG,SF",Util,O
+Invisible Hand,Keegan Murray,SAC,"SF,PF",Util,O
+Invisible Hand,Collin Murray-Boyles,TOR,"PF,C",BN,O
+Invisible Hand,Paul George,BOS,"SF,PF",BN,O
+Invisible Hand,Payton Pritchard,BOS,"PG",BN,O
+Invisible Hand,De'Aaron Fox,SAS,"PG",IL,O
+Invisible Hand,Jaren Jackson Jr.,UTA,"PF,C",IL,O
+Mega James,Collin Gillespie,PHX,"PG,SG",PG,
+Mega James,Meleek Thomas,CLE,"SG",SG,
+Mega James,Dejounte Murray,PHX,"PG,SG",G,
+Mega James,Jalen Johnson,ATL,"SF,PF",SF,O
+Mega James,Caleb Martin,DAL,"SF,PF",PF,
+Mega James,LeBron James,PHI,"SF,PF",F,
+Mega James,Victor Wembanyama,SAS,"C",C,
+Mega James,Duncan Robinson,DET,"SG,SF",FC,
+Mega James,Jrue Holiday,POR,"PG,SG",Util,O
+Mega James,Daniss Jenkins,DET,"PG,SG",BN,
+Mega James,Tre Jones,CHI,"PG,SG",BN,
+Mega James,Jamal Shead,TOR,"PG",BN,
+Mega James,Ryan Conwell,MIA,"SG",BN,
+Mega James,Myles Turner,MIL,"C",IL,O
+Mega James,Jimmy Butler III,GSW,"SF,PF",IL,O
+ADOLF HİTLER 🇩🇪,Kyrie Irving,DAL,"PG,SG",PG,D
+ADOLF HİTLER 🇩🇪,Kevin Porter Jr.,ORL,"PG,SG",SG,
+ADOLF HİTLER 🇩🇪,Dyson Daniels,ATL,"SG,SF",G,
+ADOLF HİTLER 🇩🇪,OG Anunoby,NYK,"SF,PF",SF,
+ADOLF HİTLER 🇩🇪,Bam Adebayo,MIA,"PF,C",PF,
+ADOLF HİTLER 🇩🇪,Aaron Gordon,DEN,"PF,C",F,
+ADOLF HİTLER 🇩🇪,Joan Beringer,MIN,"PF,C",C,Q
+ADOLF HİTLER 🇩🇪,Julius Randle,BKN,"PF",FC,
+ADOLF HİTLER 🇩🇪,Keyonte George,UTA,"PG,SG",Util,
+ADOLF HİTLER 🇩🇪,Jusuf Nurkić,UTA,"C",Util,
+ADOLF HİTLER 🇩🇪,Saddiq Bey,NOP,"SF,PF",BN,
+ADOLF HİTLER 🇩🇪,Andrew Nembhard,IND,"PG,SG",BN,
+ADOLF HİTLER 🇩🇪,Matisse Thybulle,LAL,"SG,SF",BN,
+ADOLF HİTLER 🇩🇪,Paolo Banchero,ORL,"PF",IL,O
+ADOLF HİTLER 🇩🇪,Neemias Queta,BOS,"C",IL,O
+UGURBABA,Shai Gilgeous-Alexander,OKC,"PG",PG,
+UGURBABA,Quentin Grimes,LAL,"SG,SF",SG,
+UGURBABA,Egor Dëmin,BKN,"PG,SG",G,
+UGURBABA,Pelle Larsson,MIA,"SG,SF",SF,Q
+UGURBABA,Kyshawn George,WAS,"SG,SF,PF",PF,Q
+UGURBABA,Caleb Wilson,CHI,"PF",F,O
+UGURBABA,Jakob Poeltl,TOR,"C",C,
+UGURBABA,RJ Barrett,TOR,"SG,SF,PF",FC,
+UGURBABA,Anfernee Simons,PHI,"PG,SG",Util,
+UGURBABA,Cameron Boozer,MEM,"PF,C",Util,O
+UGURBABA,AJ Green,MIL,"PG,SG,SF",BN,
+UGURBABA,Jalen Suggs,ORL,"PG,SG",BN,
+UGURBABA,Isaiah Stewart,MEM,"PF,C",BN,
+UGURBABA,Jalen Duren,DET,"C",IL,O
+UGURBABA,Kawhi Leonard,TOR,"SG,SF,PF",IL,O
