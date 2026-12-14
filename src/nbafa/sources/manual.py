@@ -15,7 +15,8 @@ Desteklenen biçimler
      * Bu kalıba uymayan satırlar (istatistik sütunları, "Add/Drop" yazıları vs.)
        yok sayılır.
 
-Tarih: dosya adında YYYY-MM-DD varsa o gün, yoksa içe aktarma günü.
+Tarih: dosya adında tarih varsa (2026-12-14, 14-12-2026, 14.12.2026) o gün,
+yoksa içe aktarma günü.
 Aynı içerik (sha256) iki kez işlenmez. Dosyalar silinmez/taşınmaz.
 """
 
@@ -34,7 +35,23 @@ from ..matching import normalize_team
 from ..models import RosterBatch, RosterEntry
 from .base import ROSTERS, DataSource, SourceError
 
-DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})")
+# Dosya adındaki tarih: 2026-12-14, 14-12-2026, 14.12.2026, 14_12_2026
+DATE_RES = (
+    (re.compile(r"(?<!\d)(\d{4})[-_.](\d{1,2})[-_.](\d{1,2})(?!\d)"), ("y", "m", "d")),
+    (re.compile(r"(?<!\d)(\d{1,2})[-_.](\d{1,2})[-_.](\d{4})(?!\d)"), ("d", "m", "y")),
+)
+
+
+def date_from_name(stem: str) -> date | None:
+    for rx, order in DATE_RES:
+        m = rx.search(stem)
+        if m:
+            parts = dict(zip(order, (int(g) for g in m.groups())))
+            try:
+                return date(parts["y"], parts["m"], parts["d"])
+            except ValueError:
+                return None
+    return None
 TEAM_HEADER_RE = re.compile(r"^\s*(?:#{1,3}\s*|(?:team|takım|takim)\s*:\s*)(?P<name>\S.*?)\s*$", re.I)
 SLOTS = r"PG|SG|G|SF|PF|F|C|UTIL|Util|BN|IL\+?|IR\+?|NA"
 PLAYER_RE = re.compile(
@@ -158,8 +175,7 @@ class ManualImportSource(DataSource):
         return sorted(files, key=lambda p: (self._date_of(p) or date.max, p.name))
 
     def _date_of(self, path: Path) -> date | None:
-        m = DATE_RE.search(path.stem)
-        return date.fromisoformat(m.group(1)) if m else None
+        return date_from_name(path.stem)
 
     def fetch_rosters(self, leagues: Iterable[League]) -> list[RosterBatch]:
         batches = []

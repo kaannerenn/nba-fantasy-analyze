@@ -69,3 +69,14 @@ def test_source_reads_league_folders_and_dates(tmp_path):
     assert all(b.fingerprint for b in batches)
     assert batches[0].entries[0].team_name == "Kaan Takımı"
     assert len(src.errors) == 1 and "bos.txt" in src.errors[0]
+
+
+def test_date_formats_in_file_names():
+    from nbafa.sources.manual import date_from_name
+
+    assert date_from_name("2026-12-14") == date(2026, 12, 14)
+    assert date_from_name("14-12-2026") == date(2026, 12, 14)
+    assert date_from_name("kadro_14.12.2026") == date(2026, 12, 14)
+    assert date_from_name("1-2-2027") == date(2027, 2, 1)
+    assert date_from_name("32-13-2026") is None
+    assert date_from_name("kadro") is None

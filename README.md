@@ -70,7 +70,7 @@ SQLite dosyasında (`data/nbafa.sqlite3`) tutulur.
 ## Kadroları içe aktarma
 
 Her lig için bir klasör: `imports/sertfantazi/`, `imports/not-chaos/`, … Dosya
-adında `YYYY-MM-DD` varsa kadro o güne yazılır (ör. `2026-12-11.txt`), yoksa
+adında tarih varsa kadro o güne yazılır (`2026-12-14.csv`, `14-12-2026.csv` ya da `14.12.2026.csv`), yoksa
 içe aktarma gününe. Aynı içerikteki dosya iki kez işlenmez; dosyalar silinmez.
 Aynı güne ikinci bir dosya gelirse o günün o lige ait görüntüsü yenilenir,
 önceki günler hiç değişmez.
