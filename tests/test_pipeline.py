@@ -90,7 +90,7 @@ def test_cli_skip_nba_and_map(tmp_path, monkeypatch, capsys):
     assert (tmp_path / "imports" / "bum").is_dir()
     (tmp_path / "imports" / "bum" / "2026-12-11.csv").write_text(
         "team,player,nba_team\nKaan,Steph Curry,GS\n", encoding="utf-8")
-    assert main(["--root", str(tmp_path), "daily", "--skip-nba", "--date", "2026-12-11"]) == 0
+    assert main(["--root", str(tmp_path), "daily", "--skip-nba", "--skip-injuries", "--date", "2026-12-11"]) == 0
     assert (tmp_path / "reports" / "daily-2026-12-11.txt").is_file()
     out = capsys.readouterr().out
     assert "BUM" in out and "1 eşleşmedi" in out

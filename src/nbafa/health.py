@@ -33,6 +33,7 @@ class HealthReport:
     zscore_players: int
     leagues: list[LeagueHealth]
     warnings: list[str] = field(default_factory=list)
+    extra_sources: dict[str, str] = field(default_factory=dict)
 
     @property
     def ok(self) -> bool:
@@ -69,6 +70,19 @@ def check(conn: sqlite3.Connection, settings: Settings, today: date | None = Non
     age = _days_old(stats_date, today)
     if age is not None and age > stale:
         warnings.append(f"NBA istatistikleri {age} gündür güncellenmedi ({stats_date})")
+
+    extra: dict[str, str] = {}
+    labels = {"gamelogs": "maç kütüğü", "schedule": "takvim", "injuries": "sakatlık raporu"}
+    for scope, label in labels.items():
+        row = conn.execute(
+            "SELECT updated_at, ok, message FROM source_updates WHERE scope = ? ORDER BY id DESC LIMIT 1",
+            (scope,)).fetchone()
+        if row is None:
+            extra[label] = "hiç"
+            continue
+        extra[label] = f"{row['updated_at'][:16]} ({'başarılı' if row['ok'] else 'BAŞARISIZ'})"
+        if not row["ok"]:
+            warnings.append(f"son {label} güncellemesi başarısız: {(row['message'] or '')[:150]}")
 
     leagues: list[LeagueHealth] = []
     for lg in conn.execute("SELECT slug, name FROM leagues ORDER BY name COLLATE NOCASE"):
@@ -117,6 +131,7 @@ def check(conn: sqlite3.Connection, settings: Settings, today: date | None = Non
         zscore_players=zcount,
         leagues=leagues,
         warnings=warnings,
+        extra_sources=extra,
     )
 
 
@@ -127,6 +142,8 @@ def format_report(rep: HealthReport) -> str:
         f"  NBA verisi: son deneme {rep.nba_last_update or '-'} ({nba_state}), "
         f"istatistik günü {rep.stats_date or '-'}, z havuzu {rep.pool_size} oyuncu"
     )
+    if rep.extra_sources:
+        lines.append("  " + ", ".join(f"{k}: {v}" for k, v in rep.extra_sources.items()))
     lines.append(f"  {'Lig':<14} {'Son kadro':<11} {'Takım':>5} {'Oyuncu':>6} {'Eşleşmeyen':>10} {'Bulanık':>7}")
     for h in rep.leagues:
         lines.append(

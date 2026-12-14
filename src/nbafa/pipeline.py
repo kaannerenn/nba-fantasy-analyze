@@ -11,10 +11,10 @@ import traceback
 from dataclasses import dataclass, field
 from datetime import date
 
-from . import adddrop, db, health, snapshots, zscores
+from . import adddrop, db, health, injuries, matchup, snapshots, zscores
 from .config import Settings, season_for
 from .matching import PlayerMatcher, rematch_rosters
-from .sources.base import PLAYERS, ROSTERS, STATS, DataSource
+from .sources.base import GAMELOGS, INJURIES, PLAYERS, ROSTERS, SCHEDULE, STATS, DataSource
 
 
 @dataclass
@@ -58,6 +58,42 @@ def update_nba(conn: sqlite3.Connection, settings: Settings, source: DataSource,
         db.record_update(conn, "nba", source.name, now, ok=False, message=str(exc)[:500])
         result.fail(f"NBA verisi alınamadı ({source.name}): {exc}")
 
+    # Maç kütüğü ve takvim ayrı adımlar: biri başarısız olsa diğerleri sürer.
+    if source.supports(GAMELOGS):
+        try:
+            n = snapshots.store_game_logs(conn, source.fetch_game_logs(season))
+            db.record_update(conn, "gamelogs", source.name, now, data_date=today.isoformat(), rows=n)
+            result.log(f"Maç kütüğü: {n} oyuncu-maç kaydı")
+        except Exception as exc:
+            db.record_update(conn, "gamelogs", source.name, now, ok=False, message=str(exc)[:500])
+            result.fail(f"maç kütüğü alınamadı: {exc}")
+    if source.supports(SCHEDULE):
+        try:
+            n = snapshots.store_schedule(conn, source.fetch_schedule(season))
+            db.record_update(conn, "schedule", source.name, now, data_date=today.isoformat(), rows=n)
+            result.log(f"Takvim: {n} normal sezon maçı")
+        except Exception as exc:
+            db.record_update(conn, "schedule", source.name, now, ok=False, message=str(exc)[:500])
+            result.fail(f"takvim alınamadı: {exc}")
+
+
+def update_injuries(conn: sqlite3.Connection, settings: Settings, source: DataSource, today: date,
+                    result: DailyResult) -> None:
+    now = settings.now_iso()
+    try:
+        reports = source.fetch_injuries()
+        n, unmatched = injuries.store_reports(conn, reports, today)
+        db.record_update(conn, "injuries", source.name, now, data_date=today.isoformat(), rows=n)
+        msg = f"Sakatlık raporu ({source.name}): {n} oyuncu"
+        if unmatched:
+            msg += f", {unmatched} NBA havuzuyla eşleşmedi"
+        if getattr(source, "skipped", 0):
+            msg += f", {source.skipped} kayıt okunamadı"
+        result.log(msg)
+    except Exception as exc:
+        db.record_update(conn, "injuries", source.name, now, ok=False, message=str(exc)[:500])
+        result.fail(f"sakatlık raporu alınamadı ({source.name}): {exc}")
+
 
 def import_rosters(conn: sqlite3.Connection, settings: Settings, source: DataSource,
                    result: DailyResult, *, force: bool = False) -> int:
@@ -98,6 +134,7 @@ def run_daily(
     *,
     nba_source: DataSource | None,
     roster_sources: list[DataSource],
+    injury_source: DataSource | None = None,
     today: date | None = None,
 ) -> DailyResult:
     today = today or settings.today()
@@ -114,6 +151,9 @@ def run_daily(
     for src in roster_sources:
         if src.supports(ROSTERS):
             import_rosters(conn, settings, src, result)
+
+    if injury_source is not None and injury_source.supports(INJURIES):
+        update_injuries(conn, settings, injury_source, today, result)
 
     try:
         stats_date = snapshots.latest_stats_date(conn)
@@ -138,7 +178,7 @@ def run_daily(
         if not lg.my_team:
             continue
         try:
-            state = adddrop.load_league(conn, lg.slug, min_games=settings.min_games)
+            state = adddrop.load_league(conn, lg.slug, min_games=settings.min_games, today=today)
             rec = adddrop.recommend(state, lg.my_team, punt=lg.punt, top=3)
         except LookupError as exc:
             result.log(f"{lg.name} add-drop: {exc}")
@@ -147,6 +187,12 @@ def run_daily(
             result.fail(f"{lg.name} add-drop: {exc}")
             continue
         result.log(adddrop.format_recommendation(rec, lg.name, show_profile=False))
+        opp = snapshots.get_opponent(conn, lg.slug, state.ctx.today, lg.my_team)
+        if opp:
+            try:
+                result.log(matchup.format_matchup(matchup.project(state, lg.my_team, opp, punt=lg.punt)))
+            except Exception as exc:
+                result.fail(f"{lg.name} eşleşme: {exc}")
 
     result.health = health.check(conn, settings, today)
     return result

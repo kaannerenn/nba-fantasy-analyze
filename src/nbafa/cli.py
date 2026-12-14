@@ -14,7 +14,7 @@ from . import adddrop, db, health, snapshots, zscores
 from .config import load_settings, normalize_categories
 from .matching import add_override, normalize_name, rematch_rosters
 from .pipeline import DailyResult, format_diff, import_rosters, run_daily
-from .sources import ManualImportSource, NbaStatsSource
+from .sources import EspnInjurySource, ManualImportSource, NbaStatsSource
 
 
 def _utf8_console() -> None:
@@ -49,6 +49,7 @@ def cmd_daily(settings, conn, args) -> int:
         conn, settings,
         nba_source=None if args.skip_nba else _nba_source(settings),
         roster_sources=[ManualImportSource(settings.imports_dir, today=lambda: today)],
+        injury_source=None if args.skip_injuries else EspnInjurySource(timeout=settings.nba_timeout),
         today=today,
     )
     text = result.text()
@@ -71,11 +72,13 @@ def cmd_import(settings, conn, args) -> int:
 
 
 def cmd_nba(settings, conn, args) -> int:
-    from .pipeline import update_nba
+    from .pipeline import update_injuries, update_nba
 
     result = DailyResult()
     today = settings.today()
     update_nba(conn, settings, _nba_source(settings), today, result)
+    if not args.skip_injuries:
+        update_injuries(conn, settings, EspnInjurySource(timeout=settings.nba_timeout), today, result)
     rematch_rosters(conn, only_unmatched=True)
     stats_date = snapshots.latest_stats_date(conn)
     if stats_date:
@@ -210,11 +213,106 @@ def cmd_adddrop(settings, conn, args) -> int:
             "SELECT 1 FROM player_zscores WHERE snapshot_date = ? LIMIT 1", (stats_date,)).fetchone():
             zscores.compute_and_store(conn, stats_date, settings.min_games)
         state = adddrop.load_league(conn, lg.slug, min_games=settings.min_games)
-        rec = adddrop.recommend(state, team, punt=punt, top=args.top, per_add=args.per_add)
+        rec = adddrop.recommend(state, team, punt=punt, top=args.top, per_add=args.per_add,
+                                horizon=args.horizon)
     except (LookupError, ValueError) as exc:
         print(f"HATA: {exc}")
         return 1
     print(adddrop.format_recommendation(rec, lg.name))
+    return 0
+
+
+def cmd_injury(settings, conn, args) -> int:
+    from . import analysis
+
+    try:
+        out = analysis.set_injury_note(conn, settings, args.name, args.status, args.until, args.note)
+    except analysis.AnalysisError as exc:
+        print(f"HATA: {exc}")
+        return 1
+    print(f"Kaydedildi: {out}")
+    return 0
+
+
+def cmd_opponent(settings, conn, args) -> int:
+    from . import analysis
+
+    try:
+        out = analysis.set_opponent(conn, settings, args.league, args.opponent, args.team)
+    except analysis.AnalysisError as exc:
+        print(f"HATA: {exc}")
+        return 1
+    print(f"{out['league']}: {out['team']} vs {out['opponent']} (hafta {out['week'][0]} / {out['week'][1]})")
+    return 0
+
+
+def cmd_matchup(settings, conn, args) -> int:
+    from . import matchup
+
+    lg = _league(settings, args.league)
+    team = args.team or lg.my_team
+    if not team:
+        print("Kendi takımın tanımlı değil (config.toml'da my_team ya da --team).")
+        return 1
+    try:
+        state = adddrop.load_league(conn, lg.slug, min_games=settings.min_games)
+        opp = args.opponent or snapshots.get_opponent(conn, lg.slug, state.ctx.today, team)
+        if not opp:
+            print("Bu haftanın rakibi kayıtlı değil: uv run nbafa opponent "
+                  f"{lg.slug} \"Rakip Takım\" ya da CSV'ye opponent sütunu ekle.")
+            return 1
+        print(matchup.format_matchup(matchup.project(state, team, opp, punt=lg.punt)))
+    except LookupError as exc:
+        print(f"HATA: {exc}")
+        return 1
+    return 0
+
+
+def cmd_tool(settings, conn, args) -> int:
+    """MCP araçlarının döndürdüğü paketi terminalde görmek için (hata ayıklama)."""
+    from . import analysis
+    from .mcp_server import to_json
+
+    fns = {"overview": analysis.overview, "team_analysis": analysis.team_analysis,
+           "matchup": analysis.matchup_analysis, "add_drop": analysis.add_drop,
+           "free_agents": analysis.free_agents, "player_report": analysis.player_report,
+           "compare_players": analysis.compare_players, "roster_moves": analysis.roster_moves}
+    if args.name not in fns:
+        print(f"Araçlar: {', '.join(fns)}")
+        return 1
+    kwargs: dict = {}
+    for item in args.args:
+        if "=" not in item:
+            print(f"Argümanlar ad=değer biçiminde olmalı: {item!r}")
+            return 1
+        k, _, v = item.partition("=")
+        kwargs[k] = v.split(",") if k in ("names", "punt") else int(v) if v.isdigit() else v
+    try:
+        print(to_json(fns[args.name](conn, settings, **kwargs)))
+    except analysis.AnalysisError as exc:
+        print(f"HATA: {exc}")
+        return 1
+    return 0
+
+
+def cmd_mcp(settings, conn, args) -> int:
+    conn.close()
+    from .mcp_server import create_server
+
+    create_server(settings).run("stdio")
+    return 0
+
+
+def cmd_mcp_config(settings, conn, args) -> int:
+    import json
+    import shutil
+
+    uv = shutil.which("uv") or "uv"
+    cfg = {"mcpServers": {"nbafa": {"command": uv,
+                                    "args": ["--directory", str(settings.root), "run", "nbafa-mcp"]}}}
+    print("Claude masaüstü uygulaması: Ayarlar > Geliştirici > Yapılandırmayı düzenle "
+          "(claude_desktop_config.json) ve şunu ekle:\n")
+    print(json.dumps(cfg, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -234,13 +332,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("daily", help="günlük çalıştırma (zamanlanmış görev bunu çağırır)")
     d.add_argument("--skip-nba", action="store_true", help="stats.nba.com çağrısı yapma")
+    d.add_argument("--skip-injuries", action="store_true", help="ESPN sakatlık raporunu çekme")
     d.add_argument("--date", help="çalıştırma günü (YYYY-MM-DD), varsayılan bugün")
     d.add_argument("--no-report", action="store_true", help="reports/ altına dosya yazma")
 
     i = sub.add_parser("import", help="yalnızca imports/ klasörünü içe aktar")
     i.add_argument("--force", action="store_true", help="daha önce işlenmiş dosyaları da yeniden işle")
 
-    sub.add_parser("nba", help="yalnızca NBA oyuncu havuzu + istatistikleri güncelle")
+    nb = sub.add_parser("nba", help="NBA verisini güncelle (havuz, istatistik, maç kütüğü, takvim, sakatlık)")
+    nb.add_argument("--skip-injuries", action="store_true", help="ESPN sakatlık raporunu çekme")
 
     h = sub.add_parser("health", help="sağlık kontrolü")
     h.add_argument("--strict", action="store_true", help="uyarı varsa çıkış kodu 2")
@@ -270,6 +370,31 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--top", type=int, default=10)
     a.add_argument("--per-add", type=int, default=1, help="her aday için kaç bırakma seçeneği")
     a.add_argument("--punt", nargs="*", help="bırakılan kategoriler, ör. --punt FT%% TO (config'i ezer)")
+    a.add_argument("--horizon", choices=["ros", "week_rem", "next_week"], default="ros",
+                   help="ros: sezonun kalanı (varsayılan), week_rem: bu haftanın kalanı")
+
+    j = sub.add_parser("injury", help="elle sakatlık notu (ESPN'den önceliklidir)")
+    j.add_argument("name")
+    j.add_argument("status", choices=["out", "season", "available", "clear"])
+    j.add_argument("--until", help="bu tarihte döner (YYYY-MM-DD), status=out ile")
+    j.add_argument("--note")
+
+    o = sub.add_parser("opponent", help="bu haftanın rakibini kaydet")
+    o.add_argument("league")
+    o.add_argument("opponent")
+    o.add_argument("--team")
+
+    mu = sub.add_parser("matchup", help="bu haftanın eşleşme projeksiyonu")
+    mu.add_argument("league")
+    mu.add_argument("--opponent")
+    mu.add_argument("--team")
+
+    tl = sub.add_parser("tool", help="bir MCP aracının çıktısını JSON olarak göster")
+    tl.add_argument("name")
+    tl.add_argument("args", nargs="*", help="ad=değer argümanlar, ör. league=bum horizon=week_rem")
+
+    sub.add_parser("mcp", help="MCP sunucusunu çalıştır (stdio)")
+    sub.add_parser("mcp-config", help="Claude masaüstü uygulaması için ayar metnini yazdır")
 
     m = sub.add_parser("map", help="elle eşleme ekle: Yahoo adı → NBA kimliği")
     m.add_argument("yahoo_name")
@@ -284,7 +409,8 @@ COMMANDS = {
     "init": cmd_init, "daily": cmd_daily, "import": cmd_import, "nba": cmd_nba,
     "health": cmd_health, "diff": cmd_diff, "zscores": cmd_zscores,
     "unmatched": cmd_unmatched, "search": cmd_search, "map": cmd_map,
-    "teams": cmd_teams, "add-drop": cmd_adddrop,
+    "teams": cmd_teams, "add-drop": cmd_adddrop, "injury": cmd_injury, "opponent": cmd_opponent,
+    "matchup": cmd_matchup, "tool": cmd_tool, "mcp": cmd_mcp, "mcp-config": cmd_mcp_config,
 }
 
 

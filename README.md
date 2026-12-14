@@ -90,7 +90,8 @@ IL Paolo Banchero Orl - PF  O
 
 **CSV (`.csv`)** — başlık satırı zorunlu; `,` `;` veya sekme ayracı olur.
 Sütunlar: `team` (ya da `takim`), `player` (`oyuncu`), isteğe bağlı
-`nba_team`, `positions`, `slot`, `status`. Excel'in Türkçe (ANSI) kaydı da okunur.
+`nba_team`, `positions`, `slot`, `status`, `opponent` (`rakip`: o takımın bu
+haftaki rakibi). Excel'in Türkçe (ANSI) kaydı da okunur.
 
 Örnekler: [`examples/imports/ornek-lig/`](examples/imports/ornek-lig).
 
@@ -109,13 +110,16 @@ uv run nbafa map "Yahoo'daki Ad" <NBA_ID> --team PHI   # yalnızca o takımdayke
 |---|---|
 | `nbafa daily [--skip-nba] [--date YYYY-MM-DD]` | Günlük akış: NBA verisi → kadro içe aktarma → z-score → kadro farkları → sağlık. Rapor `reports/daily-<gün>.txt`. Bir adım hata verirse diğerleri sürer; çıkış kodu 1 olur. |
 | `nbafa import [--force]` | Yalnızca `imports/` klasörü. |
-| `nbafa nba` | Yalnızca NBA oyuncu havuzu + istatistik (+ z-score). |
+| `nbafa nba [--skip-injuries]` | NBA verisi: oyuncu havuzu, istatistik, maç kütüğü, takvim, ESPN sakatlık (+ z-score). |
 | `nbafa health [--strict]` | Sağlık kontrolü. |
 | `nbafa diff <lig> [--from D] [--to D]` | İki günün kadro farkı (varsayılan: son iki gün). |
 | `nbafa zscores [--top N] [--date D]` | 9-Cat z-score sıralaması. |
 | `nbafa unmatched` / `search` / `map` | Eşleme yönetimi. |
 | `nbafa teams <lig>` | Ligdeki takım adları. |
-| `nbafa add-drop <lig> [--team] [--top N] [--per-add N] [--punt ...]` | Add-drop önerileri. |
+| `nbafa add-drop <lig> [--horizon ros\|week_rem\|next_week] [--top N] [--punt ...]` | Add-drop önerileri. |
+| `nbafa matchup <lig>` / `nbafa opponent <lig> "Rakip"` | Haftalık eşleşme. |
+| `nbafa injury "Ad" out\|season\|available\|clear [--until D]` | Elle sakatlık notu. |
+| `nbafa mcp-config` / `nbafa tool <araç> [ad=değer ...]` | Claude (MCP) kurulumu / paketleri terminalde görme. |
 
 ## 9-Cat z-score kuralları
 
@@ -170,15 +174,20 @@ punt = []                      # isteğe bağlı, ör. ["FT%", "TO"]
 ```powershell
 uv run nbafa add-drop sertfantazi
 uv run nbafa add-drop bum --top 15 --per-add 2 --punt FT% TO
+uv run nbafa add-drop bum --horizon week_rem      # bu haftanın kalanı için (stream)
 ```
 `my_team` tanımlı her lig için en iyi 3 öneri günlük rapora da eklenir.
 
 **Nasıl hesaplanır?**
 * **Serbest oyuncu:** z havuzundaki (en az 5 maç) ama o ligde hiçbir kadroda
   olmayan oyuncu. Bu yüzden ligdeki **tüm takımların** kadrosu içe aktarılmalı.
-* **Takım gücü:** aktif oyuncuların maç başı ortalamalarının toplamı; IL/IL+
-  slotundakiler sayılmaz ve bırakma adayı olmaz. FG%/FT% takımın toplam
-  isabet/denemesinden hesaplanır.
+* **Takım gücü:** her oyuncunun projeksiyonu (aşağıda) x beklenen maç
+  sayısı; FG%/FT% takımın toplam isabet/denemesinden. IL'deki oyuncu otomatik
+  dışlanmaz: kısa sakatlıkta döndüğü günden itibaren sayılır, uzun sakatlıkta
+  (21+ gün ya da sezon) ufuk içinde oynayacağı maç kadar sayılır.
+* **Ufuk (`--horizon`):** `ros` sezonun kalanı, ortalama bir haftaya çevrilmiş
+  (varsayılan, uzun vadeli kararlar); `week_rem` bu haftanın kalan maçları;
+  `next_week` gelecek hafta.
 * **Ölçü:** her rakibe karşı her kategoride kazanma olasılığı
   `Φ(fark / takımlar arası standart sapma)` (TO'da az olan kazanır). Rakipler
   üzerinden ortalanır, kategoriler üzerinden toplanır: "haftalık beklenen
@@ -189,8 +198,85 @@ uv run nbafa add-drop bum --top 15 --per-add 2 --punt FT% TO
   son oyuncu gidiyorsa `!` ile belirtilir. Serbest oyuncunun pozisyonu, herhangi
   bir ligin kadrosunda görüldüyse Yahoo'dan bilinir, yoksa "bilinmiyor" yazar.
 
-**Henüz hesaba katılmayanlar:** haftalık maç sayısı (takvim), son 14/30 gün
-formu, serbest oyuncuların sakatlığı ve waiver durumu.
+**Henüz hesaba katılmayanlar:** waiver durumu, Yahoo'nun günlük aktif kadro
+sınırı (bench'te kalan oyuncunun katkısı da sayılır; bütün takımlar için aynı
+varsayım), haftanın oynanmış kısmının skoru.
+
+## Projeksiyon: form, sakatlık, takvim
+
+Günlük çalıştırma (ve `nbafa nba`) artık şunları da çeker:
+
+| Veri | Kaynak | Kullanım |
+|---|---|---|
+| Maç kütüğü (her oyuncunun her maçı) | nba_api `leaguegamelog` | son 10 maç formu, dakika eğilimi, oynamadığı maçlar, maçtan maça dalgalanma |
+| Normal sezon takvimi | nba_api `scheduleleaguev2` | bu hafta / gelecek hafta / sezon sonuna kadar maç sayısı |
+| Sakatlık raporu | ESPN (resmi olmayan JSON) | durum, açıklama, tahmini dönüş tarihi |
+
+* **Oran:** `0.7 x sezon ortalaması + 0.3 x son 10 maç` (son 10'da en az 5 maç varsa).
+* **Beklenen maç:** takvimdeki her maç günü için oynama olasılığı. Öncelik:
+  elle not > ESPN > Yahoo durumu. Out + dönüş tarihi → dönüşe kadar 0; Out
+  (tarihsiz) → ilk 3 gün 0, sonra 0.7; Day-To-Day/Q/GTD → ilk 3 gün 0.6;
+  Doubtful 0.25; Probable 0.9; sezonu kapattı → 0.
+* **Bayraklar** (Claude bunları yorumlar): az veri, dakika artışı/düşüşü,
+  sakatlık raporunda olmadan maç kaçırma, uzun süreli sakatlık ve dönüş sonrası
+  kalan maç sayısı.
+* Fantasy haftası pazartesi-pazar, ABD doğu saatine göre.
+
+**Elle sakatlık notu** (ESPN'den önceliklidir; tarihi geçince kendiliğinden düşer):
+```powershell
+uv run nbafa injury "Joel Embiid" out --until 2027-01-10 --note "diz, 3-4 hafta"
+uv run nbafa injury "Oyuncu Adı" season        # sezonu kapattı
+uv run nbafa injury "Oyuncu Adı" available     # sağlam say
+uv run nbafa injury "Oyuncu Adı" clear         # notu sil
+```
+
+## Haftalık eşleşme
+
+Bu haftanın rakibini iki yoldan kaydedebilirsin:
+* Kadro CSV'sine **`opponent`** (ya da `rakip`) sütunu ekle: her satırda o
+  takımın bu haftaki rakibi. Bütün ligin eşleşmeleri o hafta için kaydedilir.
+* Ya da elle: `uv run nbafa opponent sertfantazi "Rakip Takım"` (Claude'a
+  söylersen o da kaydeder).
+
+```powershell
+uv run nbafa matchup sertfantazi
+```
+Kalan maçlar için her kategoride beklenen değerler, kazanma olasılığı
+(`Φ(fark / √(varyans_ben + varyans_rakip))`, varyans maç kütüğünden) ve
+eşleşmeyi kazanma olasılığı. Rakibi kayıtlı ligler günlük rapora da eklenir.
+Haftanın oynanmış kısmının skoru henüz bilinmiyor; projeksiyon kalan maçları kapsar.
+
+## Claude ile kullanım (MCP)
+
+Claude masaüstü uygulaması veritabanına MCP sunucusu üzerinden erişir; ham
+tablo yerine analiz paketleri alır ve yorumlar. Ek API ücreti yoktur.
+
+**Kurulum (bir kez, veritabanının olduğu bilgisayarda):**
+1. [Claude masaüstü uygulamasını](https://claude.ai/download) kur ve giriş yap.
+2. Ayar metnini üret:
+   ```powershell
+   uv run nbafa mcp-config
+   ```
+3. Claude uygulamasında **Ayarlar → Geliştirici → Yapılandırmayı düzenle**
+   (`%APPDATA%\Claude\claude_desktop_config.json`). Dosyaya çıktıdaki
+   `"mcpServers"` bölümünü ekle (dosyada başka ayar varsa onları silme).
+4. Claude uygulamasını tamamen kapatıp (sistem tepsisinden de çık) yeniden aç.
+   Yeni sohbette araçlar menüsünde **nbafa** görünmeli.
+
+**Araçlar:** `overview` (veri tazeliği, ligler), `team_analysis`, `matchup`,
+`add_drop`, `free_agents`, `player_report`, `compare_players`, `roster_moves`,
+`rankings`, ve yazan iki araç: `set_injury_note`, `set_opponent`. Ayrıca
+"gunluk_analiz" hazır istemi.
+
+**Örnek sorular:** "Alelacele'de bu hafta ne yapmalıyım?", "BUM'da takımımın
+zayıf kategorileri neler, kimi almalıyım?", "Wembanyama ile Jokić'i karşılaştır",
+"Embiid 3 hafta yok, ona göre tekrar değerlendir".
+
+**Terminalden aynı paketleri görmek için** (hata ayıklama):
+```powershell
+uv run nbafa tool team_analysis league=bum horizon=week_rem
+uv run nbafa tool compare_players names=Jokic,Wembanyama
+```
 
 ## SSL sertifika hatası (`CERTIFICATE_VERIFY_FAILED`)
 
@@ -225,11 +311,17 @@ src/nbafa/
   config.py        ayarlar (.env + config.toml), sezon etiketi
   db.py            SQLite şeması
   models.py        ortak veri tipleri
-  sources/         base.py (arayüz), nba_stats.py, manual.py, yahoo_api.py
+  sources/         base.py (arayüz), nba_stats.py, espn_injuries.py, manual.py, yahoo_api.py
   matching.py      oyuncu eşleme + elle düzeltme
   snapshots.py     tarihli kayıt + kadro farkları
   zscores.py       9-Cat z-score (tek havuz)
+  projections.py   form + sakatlık + takvim projeksiyonu
+  injuries.py      sakatlık durumu (elle not > ESPN > Yahoo)
+  schedule.py      fantasy haftası, takım maç günleri
   adddrop.py       add-drop önerileri (haftalık beklenen kategori galibiyeti)
+  matchup.py       haftalık eşleşme projeksiyonu
+  analysis.py      Claude için analiz paketleri
+  mcp_server.py    MCP sunucusu (Claude masaüstü)
   health.py        sağlık kontrolü
   pipeline.py      günlük akış
   cli.py           komut satırı
@@ -237,5 +329,5 @@ src/nbafa/
 
 ## Sonraki aşamalar (henüz yok)
 
-Takas modeli, MCP sunucusu, e-posta raporu, ekran
+Takas modeli, e-posta raporu, ekran
 görüntüsünden kadro okuma, Yahoo API kaynağının doldurulması.
