@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,67 @@ def players_payload(rows=FAKE_STATS, extra=()) -> dict:
     return {"resultSets": [{"name": "CommonAllPlayers", "headers": PLAYER_HEADERS, "rowSet": data}]}
 
 
+LOG_HEADERS = ["SEASON_ID", "PLAYER_ID", "PLAYER_NAME", "TEAM_ABBREVIATION", "GAME_ID", "GAME_DATE",
+               "MATCHUP", "MIN", "FGM", "FGA", "FG3M", "FTM", "FTA", "REB", "AST", "STL", "BLK", "TOV", "PTS"]
+SCHED_HEADERS = ["gameId", "gameDateEst", "gameDate", "homeTeam_teamTricode", "awayTeam_teamTricode"]
+SEASON_START = date(2026, 10, 21)
+SEASON_END = date(2027, 4, 11)
+TEAMS = sorted({r[2] for r in FAKE_STATS})
+
+
+def fake_game_logs(rows=FAKE_STATS) -> list[list]:
+    """Her oyuncu için gp maç, iki günde bir; değerler ortalama etrafında oynar."""
+    out = []
+    for r in rows:
+        pid, name, team, gp, mins = r[0], r[1], r[2], r[3], r[4]
+        tot = dict(zip(("FGM", "FGA", "FG3M", "FTM", "FTA", "REB", "AST", "TOV", "STL", "BLK", "PTS"),
+                       (r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15])))
+        for g in range(gp):
+            day = SEASON_START + timedelta(days=2 * g)
+            k = 1 + 0.2 * ((g % 3) - 1)
+            vals = {c: round(v / gp * k, 1) for c, v in tot.items()}
+            vals["FGM"] = min(vals["FGM"], vals["FGA"])
+            vals["FTM"] = min(vals["FTM"], vals["FTA"])
+            out.append(["22026", pid, name, team, f"0022600{pid % 1000:03d}{g:03d}", day.isoformat(),
+                        f"{team} vs. XXX", round(mins / gp, 1), vals["FGM"], vals["FGA"], vals["FG3M"],
+                        vals["FTM"], vals["FTA"], vals["REB"], vals["AST"], vals["STL"], vals["BLK"],
+                        vals["TOV"], vals["PTS"]])
+    return out
+
+
+def fake_schedule() -> list[list]:
+    """12 takım, iki günde bir maç günü; her takım bazı günleri atlar (maç sayısı farklı olsun)."""
+    rows = [["0012600001", "2026-10-10T00:00:00Z", "10/10/2026 00:00:00", "GSW", "LAL"]]  # hazırlık maçı
+    n = 0
+    day = SEASON_START
+    while day <= SEASON_END:
+        k = (day - SEASON_START).days // 2
+        playing = [t for i, t in enumerate(TEAMS) if (k + i) % 4 != 0]
+        for a, b in zip(playing[0::2], playing[1::2]):
+            n += 1
+            rows.append([f"00226{n:05d}", f"{day.isoformat()}T00:00:00Z", "", a, b])
+        day += timedelta(days=2)
+    return rows
+
+
+def espn_payload() -> dict:
+    return {"injuries": [
+        {"displayName": "Golden State Warriors", "injuries": [{
+            "status": "Out", "shortComment": "Curry ayak bileği nedeniyle iki hafta yok.",
+            "athlete": {"displayName": "Stephen Curry", "team": {"abbreviation": "GS"}},
+            "details": {"type": "Ankle", "returnDate": "2026-12-28", "fantasyStatus": {"description": "OUT"}},
+        }]},
+        {"displayName": "Memphis Grizzlies", "injuries": [{
+            "status": "Out", "athlete": {"displayName": "Jaren Jackson Jr.", "team": {"abbreviation": "MEM"}},
+            "details": {"type": "Knee", "fantasyStatus": {"abbreviation": "OFS"}},
+        }]},
+        {"displayName": "New York Knicks", "injuries": [{
+            "status": "Day-To-Day", "athlete": {"displayName": "Jalen Brunson", "team": {"abbreviation": "NY"}},
+            "details": {"type": "Calf"},
+        }, {"bozuk": "kayıt"}]},
+    ]}
+
+
 class FakeFetcher:
     def __init__(self, fail_times: int = 0, extra_players=()):
         self.calls: list[tuple[str, dict]] = []
@@ -57,6 +119,10 @@ class FakeFetcher:
             return players_payload(extra=self.extra_players)
         if endpoint == "leaguedashplayerstats":
             return stats_payload()
+        if endpoint == "leaguegamelog":
+            return {"resultSets": [{"name": "LeagueGameLog", "headers": LOG_HEADERS, "rowSet": fake_game_logs()}]}
+        if endpoint == "scheduleleaguev2":
+            return {"resultSets": [{"name": "SeasonGames", "headers": SCHED_HEADERS, "rowSet": fake_schedule()}]}
         raise KeyError(endpoint)
 
 
@@ -78,6 +144,18 @@ def conn(settings):
     db.sync_leagues(c, settings.leagues)
     yield c
     c.close()
+
+
+@pytest.fixture
+def full(seeded):
+    """Havuz + istatistik + maç kütüğü + takvim yüklü veritabanı."""
+    from nbafa import snapshots
+    from nbafa.sources import NbaStatsSource
+
+    src = NbaStatsSource(fetcher=FakeFetcher(), delay=0, sleep=lambda s: None)
+    snapshots.store_game_logs(seeded, src.fetch_game_logs("2026-27"))
+    snapshots.store_schedule(seeded, src.fetch_schedule("2026-27"))
+    return seeded
 
 
 @pytest.fixture

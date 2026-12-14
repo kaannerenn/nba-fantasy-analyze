@@ -15,6 +15,7 @@ ROSTERS = {
                   ("Paolo Banchero", "ORL", "PF", "PF")],
     "Rakip Iki": [("Luka Doncic", "DAL", "PG,SG", "PG"), ("Jaren Jackson Jr.", "MEM", "PF,C", "C")],
 }
+TODAY = date(2026, 12, 14)
 # Serbest: Wembanyama (19 maç), Brandon Miller (20 maç). Banchero kadrolu.
 
 
@@ -31,21 +32,29 @@ def league(seeded):
 
 
 def test_free_agents_use_z_pool_and_exclude_rostered(league):
-    state = adddrop.load_league(league, "sertfantazi")
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     assert {p.name for p in state.free_agents} == {"Victor Wembanyama", "Brandon Miller"}
     assert all(p.z_total is not None for p in state.free_agents)
 
 
-def test_team_totals_skip_il_and_use_volume_for_pct(league):
-    state = adddrop.load_league(league, "sertfantazi")
+def test_team_totals_use_availability_and_volume_for_pct(league):
+    from nbafa import injuries
+
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     kaan = state.teams["kaan"]
-    tot = adddrop.team_totals(kaan)
-    active = [p for p in kaan if p.active]
-    assert len(active) == 4                       # Booker (IL) dışarıda
-    fgm = sum(p.pg["fgm"] for p in active)
-    fga = sum(p.pg["fga"] for p in active)
-    assert tot["FG%"] == pytest.approx(fgm / fga)
-    assert tot["PTS"] == pytest.approx(sum(p.pg["pts"] for p in active))
+    booker = next(p for p in kaan if p.name == "Devin Booker")
+    # IL'de ama sakatlık bilgisi yok -> katkı verir (otomatik dışlanmaz)
+    assert booker.on_il and booker.contribution("ros")["pts"] > 0
+    tot = adddrop.team_totals(kaan, "ros")
+    contribs = [p.contribution("ros") for p in kaan]
+    assert tot["FG%"] == pytest.approx(sum(c["fgm"] for c in contribs) / sum(c["fga"] for c in contribs))
+
+    # uzun süreli sakat (elle not) -> ufuk içinde dönüşe kadar katkı yok
+    injuries.set_note(league, 1626164, "season", note="sezonu kapattı", created_at="x")
+    state2 = adddrop.load_league(league, "sertfantazi", today=TODAY)
+    booker2 = next(p for p in state2.teams["kaan"] if p.name == "Devin Booker")
+    assert booker2.contribution("ros")["pts"] == 0
+    assert booker2.proj.injury.long_term
 
 
 def test_win_prob():
@@ -56,19 +65,18 @@ def test_win_prob():
 
 
 def test_recommend_prefers_big_for_guard_team(league):
-    state = adddrop.load_league(league, "sertfantazi")
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     rec = adddrop.recommend(state, "Kaan", per_add=3)
     assert rec.swaps, "en az bir öneri beklenir"
     best = rec.swaps[0]
     assert best.add.name == "Victor Wembanyama"
     assert best.delta > 0 and best.cat_delta["BLK"] > 0
-    assert all(s.drop.name != "Devin Booker" for s in rec.swaps)   # IL bırakılmaz
     assert 0 <= rec.baseline <= 9
     assert len(rec.profile) == 9 and rec.n_opponents == 2
 
 
 def test_punt_removes_categories(league):
-    state = adddrop.load_league(league, "sertfantazi")
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     rec = adddrop.recommend(state, "kaan", punt=("FT%", "TO"))
     assert rec.cats == ("PTS", "REB", "AST", "STL", "BLK", "3PM", "FG%")
     assert rec.baseline <= 7
@@ -77,7 +85,7 @@ def test_punt_removes_categories(league):
 
 
 def test_position_warning_when_last_center_leaves(league):
-    state = adddrop.load_league(league, "sertfantazi")
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     roster = state.teams["kaan"]
     allen = next(p for p in roster if p.name == "Jarrett Allen")
     miller = next(p for p in state.free_agents if p.name == "Brandon Miller")
@@ -87,14 +95,14 @@ def test_position_warning_when_last_center_leaves(league):
 
 
 def test_unknown_team_lists_names(league):
-    state = adddrop.load_league(league, "sertfantazi")
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     with pytest.raises(LookupError, match="Rakip Bir"):
         adddrop.find_team(state, "Olmayan Takım")
     assert adddrop.find_team(state, "rakip iki") == "rakip-iki"
 
 
 def test_format_contains_swaps(league):
-    state = adddrop.load_league(league, "sertfantazi")
+    state = adddrop.load_league(league, "sertfantazi", today=TODAY)
     text = adddrop.format_recommendation(adddrop.recommend(state, "Kaan"), "sertfantazi")
     assert "+Victor Wembanyama" in text and "Profil" in text and "Δ" in text
 

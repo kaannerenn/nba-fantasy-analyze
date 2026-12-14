@@ -12,7 +12,8 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from .matching import PlayerMatcher, normalize_name
-from .models import NbaPlayer, RosterBatch, StatLine
+from .models import GameLog, NbaPlayer, RosterBatch, ScheduledGame, StatLine
+from .schedule import week_bounds
 
 
 def team_key(team_name: str) -> str:
@@ -56,6 +57,54 @@ def store_stats(
         )
     conn.commit()
     return len(lines)
+
+
+def store_game_logs(conn: sqlite3.Connection, logs: list[GameLog]) -> int:
+    conn.executemany(
+        """INSERT OR REPLACE INTO player_game_logs(game_id, nba_id, game_date, team_abbr, min, fgm, fga,
+               ftm, fta, fg3m, pts, reb, ast, stl, blk, tov) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        [(g.game_id, g.nba_id, g.game_date, g.team_abbr, g.min, g.fgm, g.fga, g.ftm, g.fta, g.fg3m,
+          g.pts, g.reb, g.ast, g.stl, g.blk, g.tov) for g in logs],
+    )
+    conn.commit()
+    return len(logs)
+
+
+def store_schedule(conn: sqlite3.Connection, games: list[ScheduledGame]) -> int:
+    if not games:
+        return 0
+    # Ertelenen maçların tarihi değişebilir: bu sezonun takvimini tümüyle yenile.
+    conn.execute("DELETE FROM schedule_games")
+    conn.executemany("INSERT OR REPLACE INTO schedule_games(game_id, game_date, home, away) VALUES (?,?,?,?)",
+                     [(g.game_id, g.game_date, g.home, g.away) for g in games])
+    conn.commit()
+    return len(games)
+
+
+def set_matchup(conn: sqlite3.Connection, league_slug: str, week_day: date, team_name: str,
+                opponent_name: str, *, source: str, updated_at: str) -> tuple[str, str]:
+    """Bir haftanın eşleşmesini iki yönlü kaydeder. week_day haftanın herhangi bir günü."""
+    start = week_bounds(week_day)[0].isoformat()
+    a, b = team_key(team_name), team_key(opponent_name)
+    for t, o in ((a, b), (b, a)):
+        conn.execute(
+            """INSERT INTO matchups(league_slug, week_start, team_key, opponent_key, source, updated_at)
+               VALUES (?,?,?,?,?,?) ON CONFLICT(league_slug, week_start, team_key)
+               DO UPDATE SET opponent_key=excluded.opponent_key, source=excluded.source,
+                   updated_at=excluded.updated_at""",
+            (league_slug, start, t, o, source, updated_at),
+        )
+    conn.commit()
+    return a, b
+
+
+def get_opponent(conn: sqlite3.Connection, league_slug: str, week_day: date, team: str) -> str | None:
+    start = week_bounds(week_day)[0].isoformat()
+    r = conn.execute(
+        "SELECT opponent_key FROM matchups WHERE league_slug = ? AND week_start = ? AND team_key = ?",
+        (league_slug, start, team_key(team)),
+    ).fetchone()
+    return r[0] if r else None
 
 
 def latest_stats_date(conn: sqlite3.Connection) -> str | None:
@@ -120,6 +169,10 @@ def store_roster_batch(
             (d, batch.league_slug, tk, e.player_name, norm, e.nba_team, e.positions, e.slot,
              e.status, res.nba_id, res.method, source, imported_at),
         )
+    for e in batch.entries:
+        if e.opponent:
+            set_matchup(conn, batch.league_slug, batch.snapshot_date, e.team_name, e.opponent,
+                        source="import", updated_at=imported_at)
     if batch.fingerprint:
         conn.execute(
             """INSERT OR REPLACE INTO import_files(sha256, path, league_slug, snapshot_date, imported_at)

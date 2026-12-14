@@ -4,7 +4,7 @@ Desteklenen biçimler
 --------------------
 1) CSV (.csv) — başlık satırı zorunlu. Sütunlar (Türkçe karşılıkları da olur):
      team|takim, player|oyuncu, nba_team|nba_takim (ops.), positions|pozisyon (ops.),
-     slot (ops.), status|durum (ops.)
+     slot (ops.), status|durum (ops.), opponent|rakip (ops., o haftaki rakip takım)
 
 2) Kopyalanmış metin (.txt) — Yahoo sayfasından kopyala-yapıştır. Kurallar:
      * "## Takım Adı", "Team: Takım Adı" ya da "Takım: Takım Adı" satırı yeni takım başlatır.
@@ -71,6 +71,7 @@ CSV_ALIASES = {
     "nba_team": "nba_team", "nba_takim": "nba_team", "nba_takım": "nba_team",
     "positions": "positions", "pozisyon": "positions", "pos": "positions",
     "slot": "slot", "status": "status", "durum": "status",
+    "opponent": "opponent", "rakip": "opponent", "matchup": "opponent", "vs": "opponent",
 }
 
 
@@ -109,6 +110,7 @@ def parse_csv(text: str) -> list[RosterEntry]:
                 positions=_clean_pos(rec.get("positions")),
                 slot=rec.get("slot") or None,
                 status=rec.get("status") or None,
+                opponent=rec.get("opponent") or None,
             )
         )
     return entries

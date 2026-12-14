@@ -63,7 +63,7 @@ def test_gives_up_after_retries():
 
 
 def test_capabilities_and_yahoo_skeleton():
-    assert NbaStatsSource().capabilities == {PLAYERS, STATS}
+    assert {PLAYERS, STATS} <= NbaStatsSource().capabilities
     with pytest.raises(SourceNotSupported):
         NbaStatsSource().fetch_rosters([])
     y = YahooApiSource()

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .config import League
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS leagues (
@@ -110,6 +110,65 @@ CREATE TABLE IF NOT EXISTS player_zscores (
     z_fg   REAL NOT NULL, z_ft  REAL NOT NULL, z_to  REAL NOT NULL,
     z_total REAL NOT NULL,
     PRIMARY KEY (snapshot_date, nba_id)
+);
+
+-- Maç kütüğü (değişmeyen olgular; her maç bir kez).
+CREATE TABLE IF NOT EXISTS player_game_logs (
+    game_id    TEXT NOT NULL,
+    nba_id     INTEGER NOT NULL,
+    game_date  TEXT NOT NULL,
+    team_abbr  TEXT,
+    min  REAL NOT NULL,
+    fgm  REAL NOT NULL, fga REAL NOT NULL,
+    ftm  REAL NOT NULL, fta REAL NOT NULL,
+    fg3m REAL NOT NULL,
+    pts  REAL NOT NULL, reb REAL NOT NULL, ast REAL NOT NULL,
+    stl  REAL NOT NULL, blk REAL NOT NULL, tov REAL NOT NULL,
+    PRIMARY KEY (game_id, nba_id)
+);
+CREATE INDEX IF NOT EXISTS ix_logs_player_date ON player_game_logs(nba_id, game_date);
+
+-- Normal sezon takvimi.
+CREATE TABLE IF NOT EXISTS schedule_games (
+    game_id    TEXT PRIMARY KEY,
+    game_date  TEXT NOT NULL,
+    home       TEXT NOT NULL,
+    away       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_schedule_date ON schedule_games(game_date);
+
+-- Günlük sakatlık raporları (ESPN vb.); eski günler silinmez.
+CREATE TABLE IF NOT EXISTS injury_reports (
+    report_date  TEXT NOT NULL,
+    source       TEXT NOT NULL,
+    norm_name    TEXT NOT NULL,
+    player_name  TEXT NOT NULL,
+    nba_id       INTEGER,
+    team_abbr    TEXT,
+    status       TEXT NOT NULL,
+    return_date  TEXT,
+    detail       TEXT,
+    PRIMARY KEY (report_date, source, norm_name)
+);
+
+-- Elle sakatlık notları (ESPN'den önceliklidir).
+CREATE TABLE IF NOT EXISTS injury_notes (
+    nba_id      INTEGER PRIMARY KEY,
+    status      TEXT NOT NULL CHECK (status IN ('out', 'season', 'available')),
+    out_until   TEXT,              -- bu tarihten itibaren oynar (YYYY-MM-DD)
+    note        TEXT,
+    created_at  TEXT NOT NULL
+);
+
+-- Haftalık eşleşmeler (week_start = haftanın pazartesisi).
+CREATE TABLE IF NOT EXISTS matchups (
+    league_slug   TEXT NOT NULL,
+    week_start    TEXT NOT NULL,
+    team_key      TEXT NOT NULL,
+    opponent_key  TEXT NOT NULL,
+    source        TEXT NOT NULL,
+    updated_at    TEXT NOT NULL,
+    PRIMARY KEY (league_slug, week_start, team_key)
 );
 
 -- Kaynak güncelleme kayıtları (sağlık kontrolü için).

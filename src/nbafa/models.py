@@ -44,6 +44,47 @@ class RosterEntry:
     positions: str | None = None     # "PG,SG"
     slot: str | None = None          # PG / BN / IL ...
     status: str | None = None        # INJ / O / GTD ...
+    opponent: str | None = None      # bu haftaki rakip takımın adı (isteğe bağlı)
+
+
+@dataclass(frozen=True)
+class GameLog:
+    """Bir oyuncunun tek maçı (nba_api leaguegamelog)."""
+
+    game_id: str
+    nba_id: int
+    game_date: str                   # YYYY-MM-DD (ABD tarihi)
+    team_abbr: str | None
+    min: float
+    fgm: float
+    fga: float
+    ftm: float
+    fta: float
+    fg3m: float
+    pts: float
+    reb: float
+    ast: float
+    stl: float
+    blk: float
+    tov: float
+
+
+@dataclass(frozen=True)
+class ScheduledGame:
+    game_id: str
+    game_date: str                   # YYYY-MM-DD (ABD doğu saati)
+    home: str
+    away: str
+
+
+@dataclass(frozen=True)
+class InjuryReport:
+    player_name: str
+    team_abbr: str | None
+    status: str                      # Out / Day-To-Day / Questionable ...
+    return_date: str | None = None   # YYYY-MM-DD tahmini dönüş
+    detail: str | None = None        # açıklama (sakatlık türü, yorum)
+    source: str = "espn"
 
 
 @dataclass(frozen=True)

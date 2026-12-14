@@ -11,11 +11,14 @@ from abc import ABC
 from collections.abc import Iterable
 
 from ..config import League
-from ..models import NbaPlayer, RosterBatch, StatLine
+from ..models import GameLog, InjuryReport, NbaPlayer, RosterBatch, ScheduledGame, StatLine
 
 PLAYERS = "players"
 STATS = "stats"
 ROSTERS = "rosters"
+GAMELOGS = "gamelogs"
+SCHEDULE = "schedule"
+INJURIES = "injuries"
 
 
 class SourceNotSupported(NotImplementedError):
@@ -40,6 +43,18 @@ class DataSource(ABC):
     def fetch_season_stats(self, season: str) -> list[StatLine]:
         """Sezon toplam istatistikleri."""
         raise SourceNotSupported(f"{self.name}: istatistik sağlamıyor")
+
+    def fetch_game_logs(self, season: str) -> list[GameLog]:
+        """Sezonun tüm oyuncu maç kayıtları."""
+        raise SourceNotSupported(f"{self.name}: maç kütüğü sağlamıyor")
+
+    def fetch_schedule(self, season: str) -> list[ScheduledGame]:
+        """Normal sezon takvimi."""
+        raise SourceNotSupported(f"{self.name}: takvim sağlamıyor")
+
+    def fetch_injuries(self) -> list[InjuryReport]:
+        """Güncel sakatlık raporu."""
+        raise SourceNotSupported(f"{self.name}: sakatlık raporu sağlamıyor")
 
     def fetch_rosters(self, leagues: Iterable[League]) -> list[RosterBatch]:
         """Liglerin kadroları (her biri bir günlük anlık görüntü)."""
