@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import os
+import ssl
 import time
 from collections.abc import Callable
 from typing import Any
@@ -20,8 +22,40 @@ from .base import PLAYERS, STATS, DataSource, SourceError
 Fetcher = Callable[[str, dict[str, Any], int], dict]
 
 
+_TRUSTSTORE_DONE = False
+
+SSL_HINT = (
+    "SSL sertifikası doğrulanamadı. Genellikle antivirüsün 'HTTPS/SSL tarama' özelliği "
+    "ya da kurum proxy'si araya kendi sertifikasını koyar. nbafa Windows sertifika deposunu "
+    "kullanıyor; sorun sürerse README'deki 'SSL sertifika hatası' bölümüne bakın."
+)
+
+
+def use_system_trust_store() -> bool:
+    """HTTPS doğrulamasında işletim sisteminin sertifika deposunu kullan (truststore).
+
+    Python/requests varsayılan olarak kendi (certifi) listesini kullanır; Windows'un
+    güvendiği kök sertifikaları (antivirüs/kurum sertifikaları dahil) görmez.
+    Doğrulama kapatılmaz, yalnızca güven kaynağı değişir.
+    NBAFA_SYSTEM_CERTS=0 ile kapatılabilir.
+    """
+    global _TRUSTSTORE_DONE
+    if _TRUSTSTORE_DONE:
+        return True
+    if os.environ.get("NBAFA_SYSTEM_CERTS", "1").strip().lower() in {"0", "false", "no", "hayir"}:
+        return False
+    try:
+        import truststore
+    except ImportError:
+        return False
+    truststore.inject_into_ssl()
+    _TRUSTSTORE_DONE = True
+    return True
+
+
 def nba_api_fetcher(endpoint: str, params: dict[str, Any], timeout: int) -> dict:
     """Gerçek nba_api çağrısı. İçe aktarma burada; testler nba_api'ye dokunmaz."""
+    use_system_trust_store()
     from nba_api.stats import endpoints
 
     cls = {
@@ -41,6 +75,16 @@ def result_set(payload: dict, name: str | None = None) -> list[dict[str, Any]]:
             headers = rs["headers"]
             return [dict(zip(headers, row)) for row in rs.get("rowSet", [])]
     raise SourceError(f"yanıtta '{name}' sonuç kümesi yok")
+
+
+def _is_ssl_error(exc: BaseException | None) -> bool:
+    seen = 0
+    while exc is not None and seen < 10:
+        if isinstance(exc, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in str(exc) or "SSLError" in repr(exc):
+            return True
+        exc = exc.__cause__ or exc.__context__
+        seen += 1
+    return False
 
 
 class NbaStatsSource(DataSource):
@@ -86,7 +130,10 @@ class NbaStatsSource(DataSource):
                     self.sleep(self.delay * (2 ** (attempt + 1)))
             finally:
                 self._last_request = self.clock()
-        raise SourceError(f"{endpoint} isteği {self.retries} denemede başarısız: {last_exc}")
+        msg = f"{endpoint} isteği {self.retries} denemede başarısız: {last_exc}"
+        if _is_ssl_error(last_exc):
+            msg += f"\n  İpucu: {SSL_HINT}"
+        raise SourceError(msg)
 
     # --- DataSource ----------------------------------------------------
     def fetch_players(self) -> list[NbaPlayer]:

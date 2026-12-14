@@ -78,3 +78,59 @@ def test_season_label():
     assert season_for(date(2026, 12, 11)) == "2026-27"
     assert season_for(date(2027, 3, 1)) == "2026-27"
     assert season_for(date(2027, 10, 20)) == "2027-28"
+
+
+def test_ssl_error_gets_turkish_hint():
+    import ssl
+
+    def failing(endpoint, params, timeout):
+        raise ConnectionError("HTTPSConnectionPool(...): SSLError(SSLCertVerificationError(1, "
+                              "'[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed'))")
+
+    src = NbaStatsSource(fetcher=failing, delay=0, retries=1, sleep=lambda s: None)
+    with pytest.raises(SourceError, match="İpucu: SSL sertifikası"):
+        src.fetch_players()
+
+    def other(endpoint, params, timeout):
+        raise TimeoutError("zaman aşımı")
+
+    with pytest.raises(SourceError) as info:
+        NbaStatsSource(fetcher=other, delay=0, retries=1, sleep=lambda s: None).fetch_players()
+    assert "İpucu" not in str(info.value)
+    assert ssl  # kullanılmayan import uyarısı olmasın
+
+
+def test_system_trust_store_can_be_disabled(monkeypatch):
+    from nbafa.sources import nba_stats
+
+    monkeypatch.setattr(nba_stats, "_TRUSTSTORE_DONE", False)
+    monkeypatch.setenv("NBAFA_SYSTEM_CERTS", "0")
+    assert nba_stats.use_system_trust_store() is False
+
+
+def test_system_trust_store_injects_once(monkeypatch):
+    import sys
+    import types
+
+    from nbafa.sources import nba_stats
+
+    calls = []
+    fake = types.SimpleNamespace(inject_into_ssl=lambda: calls.append(1))
+    monkeypatch.setitem(sys.modules, "truststore", fake)
+    monkeypatch.setattr(nba_stats, "_TRUSTSTORE_DONE", False)
+    monkeypatch.delenv("NBAFA_SYSTEM_CERTS", raising=False)
+    assert nba_stats.use_system_trust_store() and nba_stats.use_system_trust_store()
+    assert calls == [1]
+
+
+def test_dotenv_exports_ssl_settings(tmp_path, monkeypatch):
+    import os
+
+    from nbafa.config import load_settings
+
+    monkeypatch.delenv("NBAFA_SYSTEM_CERTS", raising=False)
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", "ortamdaki.pem")
+    (tmp_path / ".env").write_text("NBAFA_SYSTEM_CERTS=0\nREQUESTS_CA_BUNDLE=dosyadaki.pem\n", encoding="utf-8")
+    load_settings(tmp_path)
+    assert os.environ["NBAFA_SYSTEM_CERTS"] == "0"
+    assert os.environ["REQUESTS_CA_BUNDLE"] == "ortamdaki.pem"   # ortam önceliklidir

@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo
 # Depo kökü: src/nbafa/config.py -> ../../
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+PASSTHROUGH_ENV = ("REQUESTS_CA_BUNDLE", "SSL_CERT_FILE", "NBAFA_SYSTEM_CERTS")
+
 CATEGORIES = ("PTS", "REB", "AST", "STL", "BLK", "3PM", "FG%", "FT%", "TO")
 
 
@@ -66,7 +68,13 @@ def load_dotenv(path: Path) -> dict[str, str]:
 
 def load_settings(root: Path | None = None) -> Settings:
     root = Path(root) if root else PROJECT_ROOT
-    env = {**load_dotenv(root / ".env"), **os.environ}
+    dotenv = load_dotenv(root / ".env")
+    env = {**dotenv, **os.environ}
+    # Kütüphanelerin doğrudan ortamdan okuduğu ayarlar: .env'de varsa ortama aktar
+    # (ortamda zaten tanımlıysa ona dokunma).
+    for key in PASSTHROUGH_ENV:
+        if dotenv.get(key) and key not in os.environ:
+            os.environ[key] = dotenv[key]
 
     def _path(key: str, default: str) -> Path:
         p = Path(env.get(key) or default)

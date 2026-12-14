@@ -149,6 +149,24 @@ kaçırılırsa görevi en kısa sürede çalıştır" seçeneğini işaretleyin
 çalıştırır ve çıktıyı `logs\daily.log` dosyasına ekler. `uv` bulunamazsa
 dosyadaki `PATH` satırına `uv.exe`'nin tam klasörünü yazın (`where uv`).
 
+## SSL sertifika hatası (`CERTIFICATE_VERIFY_FAILED`)
+
+Python normalde kendi sertifika listesini kullanır ve Windows'un güvendiği kök
+sertifikaları görmez. nbafa bu yüzden NBA isteklerinde **Windows sertifika
+deposunu** kullanır ([truststore](https://pypi.org/project/truststore/)).
+Doğrulama hiçbir zaman kapatılmaz.
+
+Hata yine de sürerse sertifikayı kimin verdiğine bakın (PowerShell):
+```powershell
+$r = [Net.HttpWebRequest]::Create("https://stats.nba.com"); try { $r.GetResponse() | Out-Null } catch {}; $r.ServicePoint.Certificate.Issuer
+```
+* Sonuçta **Kaspersky, ESET, Avast, AVG, Bitdefender** gibi bir ad varsa
+  antivirüs HTTPS trafiğini tarıyordur. Antivirüsün "HTTPS/SSL tarama"
+  ayarında `stats.nba.com` için istisna ekleyin.
+* Kurum ağındaysanız kurumun kök sertifikasını bir `.pem` dosyasına
+  aktarıp `.env` içinde `REQUESTS_CA_BUNDLE=C:\yol\kurum.pem` tanımlayın.
+* Windows deposunu kullanmayı kapatmak için: `.env` içinde `NBAFA_SYSTEM_CERTS=0`.
+
 ## Geliştirme
 
 ```bash
