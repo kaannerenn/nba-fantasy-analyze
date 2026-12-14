@@ -1,12 +1,12 @@
-# --- Kişisel veri: ASLA commit edilmez ---
+# --- Yerel veri: commit edilmez ---
+# Not: imports/ (kadro CSV/metinleri) bilerek repoda tutulur; veritabanı
+# bunlardan ve NBA verisinden yeniden oluşturulabilir.
 data/
 *.sqlite
 *.sqlite3
 *.sqlite3-*
 *.db
 *.db-journal
-imports/
-!/examples/imports/
 reports/
 logs/
 config.toml

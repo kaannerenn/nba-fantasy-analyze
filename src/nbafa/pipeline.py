@@ -11,7 +11,7 @@ import traceback
 from dataclasses import dataclass, field
 from datetime import date
 
-from . import db, health, snapshots, zscores
+from . import adddrop, db, health, snapshots, zscores
 from .config import Settings, season_for
 from .matching import PlayerMatcher, rematch_rosters
 from .sources.base import PLAYERS, ROSTERS, STATS, DataSource
@@ -133,6 +133,20 @@ def run_daily(
             continue
         snapshots.store_diff(conn, diff)
         result.log(format_diff(conn, diff, lg.name))
+
+    for lg in settings.leagues:
+        if not lg.my_team:
+            continue
+        try:
+            state = adddrop.load_league(conn, lg.slug, min_games=settings.min_games)
+            rec = adddrop.recommend(state, lg.my_team, punt=lg.punt, top=3)
+        except LookupError as exc:
+            result.log(f"{lg.name} add-drop: {exc}")
+            continue
+        except Exception as exc:
+            result.fail(f"{lg.name} add-drop: {exc}")
+            continue
+        result.log(adddrop.format_recommendation(rec, lg.name, show_profile=False))
 
     result.health = health.check(conn, settings, today)
     return result

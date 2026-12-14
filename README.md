@@ -6,10 +6,10 @@ Kategoriler: PTS, REB, AST, STL, BLK, 3PM, FG%, FT%, TO.
 Tek kullanıcılı, Windows bilgisayarda çalışır; sunucu yoktur. Tüm veri tek bir
 SQLite dosyasında (`data/nbafa.sqlite3`) tutulur.
 
-> **Gizlilik:** Depo herkese açıktır. Veritabanı (`data/`), `imports/`,
-> `reports/`, `logs/`, `config.toml`, `.env` ve her türlü anahtar/token dosyası
-> `.gitignore`'dadır ve asla commit edilmez. Kişisel veriyi yalnızca bu
-> klasörlere koyun.
+> **Gizlilik:** Depo herkese açıktır. Kadro dosyaları (`imports/`) bilerek
+> repoda tutulur (bilgisayarlar arası taşıma ve geçmiş için). Veritabanı
+> (`data/`), `reports/`, `logs/`, `config.toml`, `.env` ve her türlü
+> anahtar/token dosyası `.gitignore`'dadır ve asla commit edilmez.
 
 ## Ne yapar?
 
@@ -22,6 +22,7 @@ SQLite dosyasında (`data/nbafa.sqlite3`) tutulur.
 | Tarihli kayıt | Kadro ve istatistik anlık görüntüleri günlük tutulur, **silinmez**. İki günün kadrosu karşılaştırılıp her takımın aldığı/bıraktığı oyuncular (takaslar dahil) çıkarılır. |
 | 9-Cat z-score | Tek ortak havuz: en az 5 maç oynamış tüm oyuncular. Pozisyona göre z-score yok. FG%/FT% hacim ağırlıklı. |
 | Sağlık kontrolü | Lig başına son kadro günü, takım/oyuncu sayısı, eşleşmeyen ve bulanık eşleşen oyuncu sayısı; NBA verisinin son güncellemesi. |
+| Add-drop önerileri | Serbest oyuncuları, takımının ligdeki rakiplere karşı haftalık beklenen kategori galibiyetine katkısına göre sıralar (Aşama 2). |
 | `nbafa daily` | Hepsini sırayla yapan tek komut (Görev Zamanlayıcı bunu çağırır). |
 
 ## İlk kurulum (Windows)
@@ -113,6 +114,8 @@ uv run nbafa map "Yahoo'daki Ad" <NBA_ID> --team PHI   # yalnızca o takımdayke
 | `nbafa diff <lig> [--from D] [--to D]` | İki günün kadro farkı (varsayılan: son iki gün). |
 | `nbafa zscores [--top N] [--date D]` | 9-Cat z-score sıralaması. |
 | `nbafa unmatched` / `search` / `map` | Eşleme yönetimi. |
+| `nbafa teams <lig>` | Ligdeki takım adları. |
+| `nbafa add-drop <lig> [--team] [--top N] [--per-add N] [--punt ...]` | Add-drop önerileri. |
 
 ## 9-Cat z-score kuralları
 
@@ -148,6 +151,46 @@ kaçırılırsa görevi en kısa sürede çalıştır" seçeneğini işaretleyin
 `scripts\daily.cmd` depo klasörüne geçer, `uv run --frozen nbafa daily`
 çalıştırır ve çıktıyı `logs\daily.log` dosyasına ekler. `uv` bulunamazsa
 dosyadaki `PATH` satırına `uv.exe`'nin tam klasörünü yazın (`where uv`).
+
+## Add-drop önerileri
+
+**Kurulum (bir kez):** her lig için kendi takımının adını `config.toml`'a yaz.
+```powershell
+uv run nbafa teams sertfantazi       # ligdeki takım adlarını listeler
+```
+```toml
+[[leagues]]
+slug = "sertfantazi"
+name = "sertfantazi"
+my_team = "Takımının Adı"      # teams çıktısındaki gibi (büyük/küçük harf, aksan önemsiz)
+punt = []                      # isteğe bağlı, ör. ["FT%", "TO"]
+```
+
+**Kullanım:**
+```powershell
+uv run nbafa add-drop sertfantazi
+uv run nbafa add-drop bum --top 15 --per-add 2 --punt FT% TO
+```
+`my_team` tanımlı her lig için en iyi 3 öneri günlük rapora da eklenir.
+
+**Nasıl hesaplanır?**
+* **Serbest oyuncu:** z havuzundaki (en az 5 maç) ama o ligde hiçbir kadroda
+  olmayan oyuncu. Bu yüzden ligdeki **tüm takımların** kadrosu içe aktarılmalı.
+* **Takım gücü:** aktif oyuncuların maç başı ortalamalarının toplamı; IL/IL+
+  slotundakiler sayılmaz ve bırakma adayı olmaz. FG%/FT% takımın toplam
+  isabet/denemesinden hesaplanır.
+* **Ölçü:** her rakibe karşı her kategoride kazanma olasılığı
+  `Φ(fark / takımlar arası standart sapma)` (TO'da az olan kazanır). Rakipler
+  üzerinden ortalanır, kategoriler üzerinden toplanır: "haftalık beklenen
+  kategori galibiyeti" (0-9). `punt` kategorileri toplamdan çıkar.
+* **Δ:** "Y'yi al, X'i bırak" değişikliğinin bu sayıya etkisi. Zaten çok önde
+  ya da çok geride olduğun kategorideki iyileşme az puan getirir.
+* **Pozisyon:** yalnızca uyarı olarak: bir pozisyon grubunda (G/F/C) oynayabilen
+  son oyuncu gidiyorsa `!` ile belirtilir. Serbest oyuncunun pozisyonu, herhangi
+  bir ligin kadrosunda görüldüyse Yahoo'dan bilinir, yoksa "bilinmiyor" yazar.
+
+**Henüz hesaba katılmayanlar:** haftalık maç sayısı (takvim), son 14/30 gün
+formu, serbest oyuncuların sakatlığı ve waiver durumu.
 
 ## SSL sertifika hatası (`CERTIFICATE_VERIFY_FAILED`)
 
@@ -186,6 +229,7 @@ src/nbafa/
   matching.py      oyuncu eşleme + elle düzeltme
   snapshots.py     tarihli kayıt + kadro farkları
   zscores.py       9-Cat z-score (tek havuz)
+  adddrop.py       add-drop önerileri (haftalık beklenen kategori galibiyeti)
   health.py        sağlık kontrolü
   pipeline.py      günlük akış
   cli.py           komut satırı
@@ -193,5 +237,5 @@ src/nbafa/
 
 ## Sonraki aşamalar (henüz yok)
 
-Takas modeli, add-drop önerileri, MCP sunucusu, e-posta raporu, ekran
+Takas modeli, MCP sunucusu, e-posta raporu, ekran
 görüntüsünden kadro okuma, Yahoo API kaynağının doldurulması.

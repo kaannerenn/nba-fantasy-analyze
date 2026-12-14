@@ -1,5 +1,8 @@
 # config.toml olarak kopyalayın (config.toml commit edilmez).
 # `slug` imports/ altındaki klasör adıdır: imports/<slug>/...
+# `my_team`: o ligdeki kendi takımının adı (add-drop önerileri için).
+#            Adları görmek için: uv run nbafa teams <slug>
+# `punt`:    bilerek bıraktığın kategoriler, ör. punt = ["FT%", "TO"] (isteğe bağlı)
 
 timezone = "Europe/Istanbul"
 
@@ -17,6 +20,8 @@ stale_after_days = 2          # bu kadar gün güncellenmeyen kaynak uyarı veri
 [[leagues]]
 slug = "sertfantazi"
 name = "sertfantazi"
+# my_team = "Takımının Adı"
+# punt = []
 
 [[leagues]]
 slug = "not-chaos"

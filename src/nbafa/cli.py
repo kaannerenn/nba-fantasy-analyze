@@ -10,8 +10,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import db, health, snapshots, zscores
-from .config import load_settings
+from . import adddrop, db, health, snapshots, zscores
+from .config import load_settings, normalize_categories
 from .matching import add_override, normalize_name, rematch_rosters
 from .pipeline import DailyResult, format_diff, import_rosters, run_daily
 from .sources import ManualImportSource, NbaStatsSource
@@ -177,6 +177,47 @@ def cmd_map(settings, conn, args) -> int:
     return 0
 
 
+def cmd_teams(settings, conn, args) -> int:
+    lg = _league(settings, args.league)
+    last = conn.execute("SELECT MAX(snapshot_date) FROM roster_snapshots WHERE league_slug = ?",
+                        (lg.slug,)).fetchone()[0]
+    if not last:
+        print(f"{lg.name}: henüz kadro yok.")
+        return 1
+    print(f"{lg.name} — {last} kadrosu")
+    for r in conn.execute(
+        """SELECT t.team_name, COUNT(*) AS n FROM roster_snapshots r
+           JOIN teams t ON t.league_slug = r.league_slug AND t.team_key = r.team_key
+           WHERE r.league_slug = ? AND r.snapshot_date = ? GROUP BY r.team_key ORDER BY t.team_name""",
+        (lg.slug, last),
+    ):
+        mark = "  <- my_team" if lg.my_team and snapshots.team_key(lg.my_team) == snapshots.team_key(r["team_name"]) else ""
+        print(f"  {r['team_name']}  ({r['n']} oyuncu){mark}")
+    return 0
+
+
+def cmd_adddrop(settings, conn, args) -> int:
+    lg = _league(settings, args.league)
+    team = args.team or lg.my_team
+    if not team:
+        print(f"{lg.name}: kendi takımın belirtilmedi. config.toml'da bu lige my_team = \"...\" ekle "
+              f"ya da --team kullan. Takım adları için: uv run nbafa teams {lg.slug}")
+        return 1
+    try:
+        punt = normalize_categories(args.punt) if args.punt is not None else lg.punt
+        stats_date = snapshots.latest_stats_date(conn)
+        if stats_date and not conn.execute(
+            "SELECT 1 FROM player_zscores WHERE snapshot_date = ? LIMIT 1", (stats_date,)).fetchone():
+            zscores.compute_and_store(conn, stats_date, settings.min_games)
+        state = adddrop.load_league(conn, lg.slug, min_games=settings.min_games)
+        rec = adddrop.recommend(state, team, punt=punt, top=args.top, per_add=args.per_add)
+    except (LookupError, ValueError) as exc:
+        print(f"HATA: {exc}")
+        return 1
+    print(adddrop.format_recommendation(rec, lg.name))
+    return 0
+
+
 def _league(settings, slug: str):
     for lg in settings.leagues:
         if lg.slug == slug or lg.name.lower() == slug.lower():
@@ -220,6 +261,16 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("search", help="NBA oyuncu kimliği ara")
     s.add_argument("name")
 
+    t = sub.add_parser("teams", help="bir ligdeki takım adlarını listele")
+    t.add_argument("league")
+
+    a = sub.add_parser("add-drop", help="serbest oyuncu add-drop önerileri")
+    a.add_argument("league")
+    a.add_argument("--team", help="kendi takımın (varsayılan: config.toml'daki my_team)")
+    a.add_argument("--top", type=int, default=10)
+    a.add_argument("--per-add", type=int, default=1, help="her aday için kaç bırakma seçeneği")
+    a.add_argument("--punt", nargs="*", help="bırakılan kategoriler, ör. --punt FT%% TO (config'i ezer)")
+
     m = sub.add_parser("map", help="elle eşleme ekle: Yahoo adı → NBA kimliği")
     m.add_argument("yahoo_name")
     m.add_argument("nba_id", type=int)
@@ -233,6 +284,7 @@ COMMANDS = {
     "init": cmd_init, "daily": cmd_daily, "import": cmd_import, "nba": cmd_nba,
     "health": cmd_health, "diff": cmd_diff, "zscores": cmd_zscores,
     "unmatched": cmd_unmatched, "search": cmd_search, "map": cmd_map,
+    "teams": cmd_teams, "add-drop": cmd_adddrop,
 }
 
 

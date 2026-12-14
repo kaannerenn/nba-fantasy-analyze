@@ -108,3 +108,25 @@ def test_cli_skip_nba_and_map(tmp_path, monkeypatch, capsys):
     capsys.readouterr()
     assert main(["--root", str(tmp_path), "unmatched"]) == 0
     assert "Eşleşmeyen oyuncu yok." in capsys.readouterr().out
+
+
+def test_daily_includes_adddrop_for_my_team(conn, settings):
+    from dataclasses import replace
+
+    settings.leagues = [replace(settings.leagues[0], my_team="Kaan"), settings.leagues[1]]
+    folder = settings.imports_dir / "sertfantazi"
+    folder.mkdir(parents=True)
+    (folder / "2026-12-10.txt").write_text(DAY1, encoding="utf-8")
+    manual = ManualImportSource(settings.imports_dir, today=lambda: date(2026, 12, 10))
+    res = run_daily(conn, settings, nba_source=_nba(), roster_sources=[manual], today=date(2026, 12, 10))
+    assert res.ok, res.errors
+    assert "sertfantazi — Kaan" in res.text()
+    assert "Öneriler" in res.text()
+
+
+def test_cli_adddrop_requires_team(tmp_path, capsys, monkeypatch):
+    for k in ("NBAFA_DB", "NBAFA_IMPORTS", "NBAFA_CONFIG"):
+        monkeypatch.delenv(k, raising=False)
+    (tmp_path / "config.toml").write_text('[[leagues]]\nslug = "bum"\nname = "BUM"\n', encoding="utf-8")
+    assert main(["--root", str(tmp_path), "add-drop", "bum"]) == 1
+    assert "my_team" in capsys.readouterr().out

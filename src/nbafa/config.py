@@ -25,6 +25,26 @@ class League:
     slug: str
     name: str
     yahoo_league_key: str | None = None
+    my_team: str | None = None           # bu ligdeki kendi takımının adı
+    punt: tuple[str, ...] = ()           # bilerek bırakılan kategoriler (ör. FT%, TO)
+
+
+CATEGORY_ALIASES = {
+    "PTS": "PTS", "REB": "REB", "AST": "AST", "STL": "STL", "BLK": "BLK",
+    "3PM": "3PM", "3PTM": "3PM", "3P": "3PM", "FG3M": "3PM",
+    "FG%": "FG%", "FG": "FG%", "FT%": "FT%", "FT": "FT%", "TO": "TO", "TOV": "TO",
+}
+
+
+def normalize_categories(values) -> tuple[str, ...]:
+    out = []
+    for v in values or ():
+        cat = CATEGORY_ALIASES.get(str(v).strip().upper())
+        if cat is None:
+            raise ValueError(f"bilinmeyen kategori: {v!r} (geçerli: {', '.join(CATEGORIES)})")
+        if cat not in out:
+            out.append(cat)
+    return tuple(out)
 
 
 @dataclass
@@ -93,6 +113,8 @@ def load_settings(root: Path | None = None) -> Settings:
             slug=item["slug"],
             name=item.get("name", item["slug"]),
             yahoo_league_key=item.get("yahoo_league_key"),
+            my_team=item.get("my_team") or None,
+            punt=normalize_categories(item.get("punt", [])),
         )
         for item in cfg.get("leagues", [])
     ]
